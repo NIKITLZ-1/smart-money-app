@@ -8,111 +8,175 @@
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
     <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
     <style>
-        body { background-color: #121212; color: #ffffff; padding-bottom: 80px; }
-        .notification { transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); transform: translateY(-150%); }
+        body {
+            background: radial-gradient(circle at top center, #11221e 0%, #0b0f14 45%, #07090d 100%);
+            color: #ffffff;
+            padding-bottom: 88px;
+            min-height: 100vh;
+        }
+        .glass-card {
+            background: rgba(20, 27, 36, 0.72);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+        }
+        .notification {
+            transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            transform: translateY(-160%);
+        }
         .notification.show { transform: translateY(0); }
-        
-        /* Неоновые анимации для круга статистики */
+
         @keyframes breathePlus {
-            0% { transform: scale(1); box-shadow: 0 0 20px rgba(34, 197, 94, 0.45); }
-            50% { transform: scale(1.03); box-shadow: 0 0 40px rgba(34, 197, 94, 0.85); }
-            100% { transform: scale(1); box-shadow: 0 0 20px rgba(34, 197, 94, 0.45); }
+            0%, 100% { transform: scale(1); box-shadow: 0 0 22px rgba(16, 185, 129, 0.45); }
+            50% { transform: scale(1.03); box-shadow: 0 0 42px rgba(16, 185, 129, 0.85); }
         }
         @keyframes breatheMinus {
-            0% { transform: scale(1); box-shadow: 0 0 20px rgba(239, 68, 68, 0.45); }
-            50% { transform: scale(1.03); box-shadow: 0 0 40px rgba(239, 68, 68, 0.85); }
-            100% { transform: scale(1); box-shadow: 0 0 20px rgba(239, 68, 68, 0.45); }
+            0%, 100% { transform: scale(1); box-shadow: 0 0 22px rgba(239, 68, 68, 0.45); }
+            50% { transform: scale(1.03); box-shadow: 0 0 42px rgba(239, 68, 68, 0.85); }
         }
         @keyframes breatheZero {
-            0% { transform: scale(1); box-shadow: 0 0 20px rgba(156, 163, 175, 0.3); }
-            50% { transform: scale(1.03); box-shadow: 0 0 35px rgba(156, 163, 175, 0.6); }
-            100% { transform: scale(1); box-shadow: 0 0 20px rgba(156, 163, 175, 0.3); }
+            0%, 100% { transform: scale(1); box-shadow: 0 0 18px rgba(148, 163, 184, 0.25); }
+            50% { transform: scale(1.02); box-shadow: 0 0 32px rgba(148, 163, 184, 0.5); }
         }
     </style>
 </head>
-<body class="p-4 relative min-h-screen select-none">
-    
+<body class="p-4 relative select-none font-sans">
+
     <!-- Всплывающее пуш-уведомление о новом сигнале -->
-    <div id="notificationBanner" class="notification fixed top-4 left-4 right-4 bg-green-600 rounded-xl p-4 shadow-2xl z-50 border border-green-400">
+    <div id="notificationBanner" class="notification fixed top-4 left-4 right-4 bg-emerald-600/95 backdrop-blur-md rounded-2xl p-4 shadow-2xl z-50 border border-emerald-400/60">
         <div class="flex justify-between items-center mb-1">
-            <h3 class="font-bold text-sm uppercase tracking-wider text-green-100">🔥 Новый Сигнал!</h3>
-            <span class="text-xs bg-green-800 px-2 py-0.5 rounded text-green-200">Только что</span>
+            <h3 class="font-bold text-xs uppercase tracking-wider text-emerald-100">🔥 Новый Сигнал</h3>
+            <span class="text-[10px] bg-emerald-900/70 px-2 py-0.5 rounded-full text-emerald-200">Только что</span>
         </div>
-        <p id="matchName" class="font-bold text-xl text-white"></p>
-        <div class="mt-2 bg-green-800/80 rounded-lg p-2.5 space-y-1">
-            <p id="betDetails" class="text-sm font-medium text-white"></p>
-            <p id="betAmount" class="text-sm font-bold text-yellow-300"></p>
+        <p id="matchName" class="font-bold text-lg text-white leading-tight"></p>
+        <div class="mt-2 bg-emerald-950/60 rounded-xl p-2.5 flex justify-between items-center">
+            <p id="betDetails" class="text-sm font-semibold text-white"></p>
+            <p id="betAmount" class="text-sm font-bold text-amber-300"></p>
         </div>
     </div>
 
     <!-- Шапка -->
-    <h1 class="text-2xl font-bold mb-6 text-center text-green-500 mt-2 tracking-wide">Smart Money</h1>
-    
+    <div class="text-center mt-1 mb-5">
+        <h1 class="text-xl font-extrabold tracking-wide text-white">Smart <span class="text-emerald-400">Money</span></h1>
+        <p id="headerSubtitle" class="text-[11px] text-slate-400 tracking-wider uppercase mt-0.5">Матч-центр</p>
+    </div>
+
     <!-- ВКЛАДКА 1: МАТЧ-ЦЕНТР -->
     <div id="tabMatchCenter" class="space-y-4">
-        <div class="bg-gray-800/90 rounded-2xl p-6 text-center border border-gray-700 shadow-lg">
+        <div class="glass-card rounded-2xl p-6 text-center border border-slate-700/60 shadow-lg">
             <div class="text-4xl mb-3">⚽</div>
             <h2 class="text-xl font-bold text-white">Матч-центр</h2>
-            <div class="inline-block bg-green-500/10 border border-green-500/30 text-green-400 text-xs font-semibold px-3 py-1 rounded-full mt-2">
+            <div class="inline-block bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-semibold px-3 py-1 rounded-full mt-2">
                 Скоро появится
             </div>
-            <p class="text-sm text-gray-400 mt-3 leading-relaxed">
+            <p class="text-sm text-slate-400 mt-3 leading-relaxed">
                 Здесь будет расписание ключевых матчей дня и статистика выбранных лиг в реальном времени.
             </p>
         </div>
 
-        <div class="bg-gray-800/50 rounded-2xl p-5 text-center border border-gray-800">
-            <div class="animate-pulse w-8 h-8 bg-green-500 rounded-full mx-auto mb-2 opacity-30"></div>
-            <p class="text-xs text-gray-400">Радар активен. Новые сигналы появятся прямо на экране и сохранятся во вкладке «История».</p>
+        <div class="glass-card rounded-2xl p-5 text-center border border-slate-800/80">
+            <div class="animate-pulse w-8 h-8 bg-emerald-500 rounded-full mx-auto mb-2 opacity-30"></div>
+            <p class="text-xs text-slate-400">Радар активен. Новые сигналы появятся прямо на экране и сохранятся во вкладке «История».</p>
         </div>
     </div>
 
     <!-- ВКЛАДКА 2: ИСТОРИЯ СИГНАЛОВ -->
-    <div id="tabHistory" class="hidden space-y-3">
+    <div id="tabHistory" class="hidden space-y-4">
+        <!-- Подвкладки: В игре / Завершенные -->
+        <div class="glass-card p-1 rounded-xl border border-slate-700/60 flex">
+            <button onclick="switchHistorySubTab('active')" id="subBtnActive" class="w-1/2 py-2 rounded-lg text-xs font-bold bg-emerald-500 text-slate-950 transition shadow">
+                В игре (<span id="countActive">0</span>)
+            </button>
+            <button onclick="switchHistorySubTab('completed')" id="subBtnCompleted" class="w-1/2 py-2 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition">
+                Завершенные (<span id="countCompleted">0</span>)
+            </button>
+        </div>
+
         <div id="historyList" class="space-y-3"></div>
     </div>
 
-    <!-- ВКЛАДКА 3: СТАТИСТИКА (С ЖИВЫМ ВИДЕО) -->
-    <div id="tabStats" class="hidden flex flex-col items-center justify-center min-h-[65vh]">
-        <h2 class="text-xl font-bold text-gray-300 mb-6">Итоги за месяц</h2>
-        
-        <!-- Контейнер с видео и плашкой профита -->
-        <div class="relative flex flex-col items-center">
-            <!-- Круглый экран для видео -->
-            <div id="profitBubble" class="w-56 h-56 rounded-full overflow-hidden flex items-center justify-center bg-gray-800 border-4 border-gray-600 transition-colors duration-500 relative" style="animation: breatheZero 3s infinite ease-in-out;">
+    <!-- ВКЛАДКА 3: СТАТИСТИКА -->
+    <div id="tabStats" class="hidden space-y-5">
+        <!-- Переключатель месяцев -->
+        <div class="flex items-center justify-center gap-3">
+            <button onclick="changeMonth(-1)" class="w-9 h-9 rounded-full glass-card border border-slate-700/70 flex items-center justify-center text-slate-300 active:scale-95 transition">‹</button>
+            <div id="currentMonthLabel" class="min-w-[140px] text-center text-sm font-bold text-white tracking-wide">Ноябрь 2026</div>
+            <button onclick="changeMonth(1)" id="nextMonthBtn" class="w-9 h-9 rounded-full glass-card border border-slate-700/70 flex items-center justify-center text-slate-300 active:scale-95 transition">›</button>
+        </div>
+
+        <!-- Видео-круг + стеклянная плашка профита -->
+        <div class="flex flex-col items-center">
+            <div id="profitBubble" class="w-40 h-40 rounded-full overflow-hidden flex items-center justify-center bg-slate-800 border-4 border-slate-600 transition-colors duration-500 relative z-10" style="animation: breatheZero 3s infinite ease-in-out;">
                 <video id="profitVideo" autoplay loop muted playsinline class="w-full h-full object-cover hidden"></video>
-                <div id="zeroPlaceholder" class="flex flex-col items-center justify-center text-gray-400">
-                    <span class="text-5xl mb-1">⚖️</span>
-                    <span class="text-xs uppercase tracking-widest">Ноль</span>
+                <div id="zeroPlaceholder" class="flex flex-col items-center justify-center text-slate-400">
+                    <span class="text-4xl mb-1">⚖️</span>
+                    <span class="text-[10px] uppercase tracking-widest">Ноль</span>
                 </div>
             </div>
 
-            <!-- Плашка с суммой профита (перекрывает нижний край круга) -->
-            <div id="profitBadge" class="-mt-6 z-10 px-6 py-2 rounded-2xl bg-gray-900 border-2 border-gray-600 shadow-xl flex flex-col items-center min-w-[150px] transition-colors duration-500">
-                <span class="text-[10px] font-bold uppercase tracking-widest text-gray-400">Профит</span>
-                <span id="profitValue" class="text-2xl font-black text-white">0</span>
+            <!-- Стеклянная карточка профита и ROI -->
+            <div id="profitCard" class="-mt-5 w-full glass-card rounded-2xl pt-7 pb-4 px-5 border border-slate-700/70 shadow-2xl text-center transition-colors duration-500">
+                <div class="text-[10px] uppercase tracking-widest text-slate-400 font-semibold">Чистый профит</div>
+                <div id="profitValue" class="text-3xl font-black text-white mt-0.5 tracking-tight">0 ₽</div>
+                <div id="roiBadge" class="inline-block mt-1.5 px-3 py-0.5 rounded-full text-xs font-bold bg-slate-800 text-slate-300 border border-slate-700">
+                    0.0% ROI
+                </div>
             </div>
         </div>
 
-        <!-- Счетчики плюсов, возвратов и минусов -->
-        <div class="mt-8 flex gap-4 text-sm font-medium">
-            <div class="bg-gray-800 px-4 py-2 rounded-xl border border-gray-700 text-green-400">✅ <span id="statWin">0</span></div>
-            <div class="bg-gray-800 px-4 py-2 rounded-xl border border-gray-700 text-blue-400">🔄 <span id="statRefund">0</span></div>
-            <div class="bg-gray-800 px-4 py-2 rounded-xl border border-gray-700 text-red-400">❌ <span id="statLoss">0</span></div>
+        <!-- Полоса соотношения + 3 карточки исходов -->
+        <div class="space-y-3">
+            <div class="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden flex border border-slate-700/50">
+                <div id="barWin" class="bg-emerald-500 h-full transition-all duration-500" style="width: 0%"></div>
+                <div id="barRefund" class="bg-sky-500 h-full transition-all duration-500" style="width: 0%"></div>
+                <div id="barLoss" class="bg-rose-500 h-full transition-all duration-500" style="width: 0%"></div>
+            </div>
+
+            <div class="grid grid-cols-3 gap-2.5">
+                <div class="glass-card rounded-xl p-3 border border-emerald-500/20 text-center">
+                    <div class="text-lg font-extrabold text-emerald-400" id="statWin">0</div>
+                    <div class="text-[10px] text-slate-400 uppercase tracking-wider mt-0.5">В плюс</div>
+                </div>
+                <div class="glass-card rounded-xl p-3 border border-sky-500/20 text-center">
+                    <div class="text-lg font-extrabold text-sky-400" id="statRefund">0</div>
+                    <div class="text-[10px] text-slate-400 uppercase tracking-wider mt-0.5">Возврат</div>
+                </div>
+                <div class="glass-card rounded-xl p-3 border border-rose-500/20 text-center">
+                    <div class="text-lg font-extrabold text-rose-400" id="statLoss">0</div>
+                    <div class="text-[10px] text-slate-400 uppercase tracking-wider mt-0.5">Минус</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Сводная таблица верификатора (последние 4 месяца) -->
+        <div class="glass-card rounded-2xl border border-slate-700/60 overflow-hidden">
+            <div class="px-4 py-3 border-b border-slate-800 flex justify-between items-center">
+                <h3 class="text-xs font-bold uppercase tracking-wider text-slate-300">Результаты за 4 месяца</h3>
+                <span class="text-[10px] text-slate-500">Верификатор</span>
+            </div>
+            <table class="w-full text-left text-xs">
+                <thead class="text-[10px] uppercase text-slate-500 bg-slate-900/50">
+                    <tr>
+                        <th class="py-2.5 px-4 font-semibold">Месяц</th>
+                        <th class="py-2.5 px-2 font-semibold text-center">Ставки (✅/🔄/❌)</th>
+                        <th class="py-2.5 px-4 font-semibold text-right">Профит</th>
+                    </tr>
+                </thead>
+                <tbody id="monthlyTableBody" class="divide-y divide-slate-800/70"></tbody>
+            </table>
         </div>
     </div>
 
     <!-- Нижняя панель навигации -->
-    <div class="fixed bottom-0 left-0 right-0 bg-gray-900/95 backdrop-blur border-t border-gray-800 flex justify-around p-2 z-40">
-        <button onclick="switchTab('match')" id="btnMatch" class="flex flex-col items-center text-green-500 w-1/3 py-1 transition">
+    <div class="fixed bottom-0 left-0 right-0 bg-slate-950/90 backdrop-blur-lg border-t border-slate-800/80 flex justify-around p-2 z-40">
+        <button onclick="switchTab('match')" id="btnMatch" class="flex flex-col items-center text-emerald-400 w-1/3 py-1 transition">
             <span class="text-xl">⚽</span>
             <span class="text-[10px] mt-1 font-semibold">Матч-центр</span>
         </button>
-        <button onclick="switchTab('history')" id="btnHistory" class="flex flex-col items-center text-gray-500 w-1/3 py-1 transition relative">
+        <button onclick="switchTab('history')" id="btnHistory" class="flex flex-col items-center text-slate-500 w-1/3 py-1 transition relative">
             <span class="text-xl">📋</span>
-            <span class="text-[10px] mt-1 font-semibold">История <span id="historyCount" class="bg-gray-800 text-gray-300 px-1.5 py-0.5 rounded-full text-[10px] ml-0.5 hidden">0</span></span>
+            <span class="text-[10px] mt-1 font-semibold">История</span>
         </button>
-        <button onclick="switchTab('stats')" id="btnStats" class="flex flex-col items-center text-gray-500 w-1/3 py-1 transition">
+        <button onclick="switchTab('stats')" id="btnStats" class="flex flex-col items-center text-slate-500 w-1/3 py-1 transition">
             <span class="text-xl">📈</span>
             <span class="text-[10px] mt-1 font-semibold">Статистика</span>
         </button>
@@ -123,45 +187,198 @@
         tg.expand();
 
         const socket = io();
+        let allHistory = [];
+        let historySubTab = 'active';
         let currentVideoFile = '';
 
-        function switchTab(tab) {
-            document.querySelectorAll('#tabMatchCenter, #tabHistory, #tabStats').forEach(el => el.classList.add('hidden'));
-            document.querySelectorAll('#btnMatch, #btnHistory, #btnStats').forEach(el => el.classList.replace('text-green-500', 'text-gray-500'));
-            
-            if (tab === 'match') {
-                document.getElementById('tabMatchCenter').classList.remove('hidden');
-                document.getElementById('btnMatch').classList.replace('text-gray-500', 'text-green-500');
-            } else if (tab === 'history') {
-                document.getElementById('tabHistory').classList.remove('hidden');
-                document.getElementById('btnHistory').classList.replace('text-gray-500', 'text-green-500');
-            } else {
-                document.getElementById('tabStats').classList.remove('hidden');
-                document.getElementById('btnStats').classList.replace('text-gray-500', 'text-green-500');
-                // Запускаем видео при открытии вкладки, если оно активно
-                const video = document.getElementById('profitVideo');
-                if (!video.classList.contains('hidden')) {
-                    video.play().catch(() => {});
+        // Текущий выбранный месяц в статистике
+        const now = new Date();
+        let selectedYear = now.getFullYear();
+        let selectedMonth = now.getMonth(); // 0-11
+
+        const MONTH_NAMES = [
+            'Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь',
+            'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'
+        ];
+
+        // --- СЛОВАРЬ ЛОГОТИПОВ (ТОП ФУТБОЛ + ХОККЕЙ) ---
+        const SOCCER_CDN = 'https://a.espncdn.com/i/teamlogos/soccer/500/';
+        const NHL_CDN = 'https://a.espncdn.com/i/teamlogos/nhl/500/';
+
+        const TEAM_LOGOS = {
+            // Испания
+            'реал': SOCCER_CDN + '86.png', 'реал мадрид': SOCCER_CDN + '86.png',
+            'барселона': SOCCER_CDN + '83.png', 'барса': SOCCER_CDN + '83.png',
+            'атлетико': SOCCER_CDN + '1068.png', 'атлетико мадрид': SOCCER_CDN + '1068.png',
+            'севилья': SOCCER_CDN + '243.png', 'вильярреал': SOCCER_CDN + '102.png',
+            'валенсия': SOCCER_CDN + '94.png', 'бетис': SOCCER_CDN + '244.png',
+            'реал сосьедад': SOCCER_CDN + '89.png', 'атлетик': SOCCER_CDN + '93.png', 'жирона': SOCCER_CDN + '9812.png',
+
+            // Англия
+            'арсенал': SOCCER_CDN + '359.png', 'челси': SOCCER_CDN + '363.png',
+            'ливерпуль': SOCCER_CDN + '364.png', 'манчестер сити': SOCCER_CDN + '382.png', 'ман сити': SOCCER_CDN + '382.png', 'мс': SOCCER_CDN + '382.png',
+            'манчестер юнайтед': SOCCER_CDN + '360.png', 'мю': SOCCER_CDN + '360.png',
+            'тоттенхэм': SOCCER_CDN + '367.png', 'ньюкасл': SOCCER_CDN + '361.png',
+            'астон вилла': SOCCER_CDN + '362.png', 'брайтон': SOCCER_CDN + '331.png', 'вест хэм': SOCCER_CDN + '371.png',
+
+            // Италия
+            'интер': SOCCER_CDN + '110.png', 'милан': SOCCER_CDN + '103.png',
+            'ювентус': SOCCER_CDN + '111.png', 'юве': SOCCER_CDN + '111.png',
+            'наполи': SOCCER_CDN + '114.png', 'рома': SOCCER_CDN + '104.png',
+            'лацио': SOCCER_CDN + '112.png', 'аталанта': SOCCER_CDN + '105.png', 'фиорентина': SOCCER_CDN + '109.png',
+
+            // Германия и Франция
+            'бавария': SOCCER_CDN + '132.png', 'боруссия': SOCCER_CDN + '124.png', 'боруссия д': SOCCER_CDN + '124.png', 'дортмунд': SOCCER_CDN + '124.png',
+            'байер': SOCCER_CDN + '131.png', 'лейпциг': SOCCER_CDN + '11420.png', 'айнтрахт': SOCCER_CDN + '125.png',
+            'псж': SOCCER_CDN + '160.png', 'пари сен-жермен': SOCCER_CDN + '160.png',
+            'марсель': SOCCER_CDN + '176.png', 'монако': SOCCER_CDN + '174.png', 'лион': SOCCER_CDN + '167.png', 'лилль': SOCCER_CDN + '166.png',
+
+            // РПЛ
+            'зенит': SOCCER_CDN + '2533.png', 'спартак': SOCCER_CDN + '1942.png',
+            'цска': SOCCER_CDN + '1970.png', 'локомотив': SOCCER_CDN + '442.png',
+            'динамо': SOCCER_CDN + '596.png', 'краснодар': SOCCER_CDN + '10524.png',
+
+            // НХЛ (Хоккей)
+            'вашингтон': NHL_CDN + 'wsh.png', 'питтсбург': NHL_CDN + 'pit.png',
+            'тампа': NHL_CDN + 'tb.png', 'тампа-бэй': NHL_CDN + 'tb.png',
+            'флорида': NHL_CDN + 'fla.png', 'рейнджерс': NHL_CDN + 'nyr.png',
+            'бостон': NHL_CDN + 'bos.png', 'торонто': NHL_CDN + 'tor.png',
+            'эдмонтон': NHL_CDN + 'edm.png', 'колорадо': NHL_CDN + 'col.png',
+            'вегас': NHL_CDN + 'vgk.png', 'даллас': NHL_CDN + 'dal.png',
+            'каролина': NHL_CDN + 'car.png', 'нью-джерси': NHL_CDN + 'nj.png',
+            'чикаго': NHL_CDN + 'chi.png', 'детройт': NHL_CDN + 'det.png',
+            'монреаль': NHL_CDN + 'mtl.png', 'ванкувер': NHL_CDN + 'van.png',
+            'виннипег': NHL_CDN + 'wpg.png', 'миннесота': NHL_CDN + 'min.png'
+        };
+
+        function getTeamLogoHTML(teamName) {
+            const clean = teamName.trim().toLowerCase();
+            let logoUrl = TEAM_LOGOS[clean];
+
+            if (!logoUrl) {
+                for (const key in TEAM_LOGOS) {
+                    if (clean.includes(key)) {
+                        logoUrl = TEAM_LOGOS[key];
+                        break;
+                    }
                 }
             }
+
+            const initials = teamName.trim().slice(0, 2).toUpperCase();
+            const fallback = `<div class="w-5 h-5 rounded-full bg-slate-700 border border-slate-600 flex items-center justify-center text-[9px] font-bold text-emerald-300 shrink-0">${initials}</div>`;
+
+            if (!logoUrl) return fallback;
+            return `<img src="${logoUrl}" alt="" class="w-5 h-5 object-contain shrink-0" onerror="this.outerHTML='${fallback.replace(/"/g, '&quot;')}'">`;
         }
 
-        function getStatusBadge(status) {
-            switch(status) {
-                case 'win': return '<span class="bg-green-500/20 text-green-400 border border-green-500/30 px-2.5 py-1 rounded-lg text-xs font-bold">✅ Выигрыш</span>';
-                case 'loss': return '<span class="bg-red-500/20 text-red-400 border border-red-500/30 px-2.5 py-1 rounded-lg text-xs font-bold">❌ Проигрыш</span>';
-                case 'refund': return '<span class="bg-blue-500/20 text-blue-400 border border-blue-500/30 px-2.5 py-1 rounded-lg text-xs font-bold">🔄 Возврат</span>';
-                default: return '<span class="bg-yellow-500/20 text-yellow-400 border border-yellow-500/30 px-2.5 py-1 rounded-lg text-xs font-bold animate-pulse">⏳ В игре</span>';
+        function formatMatchTitle(matchStr) {
+            const parts = String(matchStr || '').split(/\s*(?:-|—|vs|VS|Vs)\s*/);
+            if (parts.length === 2 && parts[0] && parts[1]) {
+                return `
+                    <div class="flex items-center flex-wrap gap-1.5 font-bold text-sm text-white">
+                        <span class="inline-flex items-center gap-1.5">${getTeamLogoHTML(parts[0])}<span>${parts[0]}</span></span>
+                        <span class="text-slate-500 text-xs font-normal">vs</span>
+                        <span class="inline-flex items-center gap-1.5">${getTeamLogoHTML(parts[1])}<span>${parts[1]}</span></span>
+                    </div>`;
+            }
+            return `<h3 class="font-bold text-sm text-white">${matchStr}</h3>`;
+        }
+
+        // --- НАВИГАЦИЯ ---
+        function switchTab(tab) {
+            document.querySelectorAll('#tabMatchCenter, #tabHistory, #tabStats').forEach(el => el.classList.add('hidden'));
+            document.querySelectorAll('#btnMatch, #btnHistory, #btnStats').forEach(el => el.classList.replace('text-emerald-400', 'text-slate-500'));
+
+            const subtitle = document.getElementById('headerSubtitle');
+            if (tab === 'match') {
+                document.getElementById('tabMatchCenter').classList.remove('hidden');
+                document.getElementById('btnMatch').classList.replace('text-slate-500', 'text-emerald-400');
+                subtitle.innerText = 'Матч-центр';
+            } else if (tab === 'history') {
+                document.getElementById('tabHistory').classList.remove('hidden');
+                document.getElementById('btnHistory').classList.replace('text-slate-500', 'text-emerald-400');
+                subtitle.innerText = 'История сигналов';
+            } else {
+                document.getElementById('tabStats').classList.remove('hidden');
+                document.getElementById('btnStats').classList.replace('text-slate-500', 'text-emerald-400');
+                subtitle.innerText = 'Статистика';
+                const video = document.getElementById('profitVideo');
+                if (!video.classList.contains('hidden')) video.play().catch(() => {});
             }
         }
 
-        function getBorderColor(status) {
-            switch(status) {
-                case 'win': return 'border-green-500/50 bg-gray-800/90';
-                case 'loss': return 'border-red-500/40 bg-gray-800/60';
-                case 'refund': return 'border-blue-500/40 bg-gray-800/80';
-                default: return 'border-gray-700 bg-gray-800';
+        function switchHistorySubTab(sub) {
+            historySubTab = sub;
+            const btnA = document.getElementById('subBtnActive');
+            const btnC = document.getElementById('subBtnCompleted');
+
+            if (sub === 'active') {
+                btnA.className = 'w-1/2 py-2 rounded-lg text-xs font-bold bg-emerald-500 text-slate-950 transition shadow';
+                btnC.className = 'w-1/2 py-2 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition';
+            } else {
+                btnC.className = 'w-1/2 py-2 rounded-lg text-xs font-bold bg-emerald-500 text-slate-950 transition shadow';
+                btnA.className = 'w-1/2 py-2 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition';
             }
+            renderHistory();
+        }
+
+        // --- ПАРСИНГ ДАТ И РАСЧЕТ СТАТИСТИКИ ---
+        function getItemMonthYear(item) {
+            const str = String(item.time || '');
+            const matchFull = str.match(/(\d{1,2})\.(\d{1,2})\.(\d{4})/);
+            if (matchFull) {
+                return { month: parseInt(matchFull[2], 10) - 1, year: parseInt(matchFull[3], 10) };
+            }
+            const matchShort = str.match(/(\d{1,2})\.(\d{1,2})/);
+            if (matchShort) {
+                return { month: parseInt(matchShort[2], 10) - 1, year: now.getFullYear() };
+            }
+            return { month: now.getMonth(), year: now.getFullYear() };
+        }
+
+        function computePeriodStats(items) {
+            let profit = 0, staked = 0, wins = 0, losses = 0, refunds = 0;
+
+            items.forEach(item => {
+                if (item.status === 'pending') return;
+                const amt = parseFloat(String(item.amount).replace(/[^\d.-]/g, ''));
+                const kf = parseFloat(String(item.odds).replace(',', '.'));
+                if (isNaN(amt) || isNaN(kf)) return;
+
+                staked += amt;
+                if (item.status === 'win') {
+                    profit += (amt * kf) - amt;
+                    wins++;
+                } else if (item.status === 'loss') {
+                    profit -= amt;
+                    losses++;
+                } else if (item.status === 'refund') {
+                    refunds++;
+                }
+            });
+
+            const roi = staked > 0 ? (profit / staked) * 100 : 0;
+            return { profit, roi, wins, losses, refunds, total: wins + losses + refunds };
+        }
+
+        function formatMoney(val) {
+            const rounded = Math.round(val);
+            const formatted = Math.abs(rounded).toLocaleString('ru-RU');
+            if (rounded > 0) return `+${formatted} ₽`;
+            if (rounded < 0) return `-${formatted} ₽`;
+            return '0 ₽';
+        }
+
+        function changeMonth(delta) {
+            selectedMonth += delta;
+            if (selectedMonth < 0) {
+                selectedMonth = 11;
+                selectedYear--;
+            } else if (selectedMonth > 11) {
+                selectedMonth = 0;
+                selectedYear++;
+            }
+            renderStats();
         }
 
         function setProfitVideo(filename) {
@@ -187,93 +404,147 @@
             video.play().catch(() => {});
         }
 
-        function calculateStats(history) {
-            let profit = 0;
-            let wins = 0, losses = 0, refunds = 0;
+        function renderStats() {
+            document.getElementById('currentMonthLabel').innerText = `${MONTH_NAMES[selectedMonth]} ${selectedYear}`;
 
-            history.forEach(item => {
-                if (item.status === 'pending') return;
-                
-                let amt = parseFloat(String(item.amount).replace(/[^\d.-]/g, ''));
-                let kf = parseFloat(String(item.odds).replace(',', '.'));
-                
-                if (isNaN(amt) || isNaN(kf)) return;
-
-                if (item.status === 'win') {
-                    profit += (amt * kf) - amt;
-                    wins++;
-                } else if (item.status === 'loss') {
-                    profit -= amt;
-                    losses++;
-                } else if (item.status === 'refund') {
-                    refunds++;
-                }
+            const monthItems = allHistory.filter(item => {
+                const d = getItemMonthYear(item);
+                return d.month === selectedMonth && d.year === selectedYear;
             });
 
+            const st = computePeriodStats(monthItems);
+
+            // Текстовые значения
             const valEl = document.getElementById('profitValue');
-            valEl.innerText = profit > 0 ? '+' + profit.toFixed(0) : profit.toFixed(0);
-            document.getElementById('statWin').innerText = wins;
-            document.getElementById('statLoss').innerText = losses;
-            document.getElementById('statRefund').innerText = refunds;
-
+            const roiEl = document.getElementById('roiBadge');
             const bubble = document.getElementById('profitBubble');
-            const badge = document.getElementById('profitBadge');
+            const card = document.getElementById('profitCard');
 
-            if (profit > 0) {
-                bubble.className = "w-56 h-56 rounded-full overflow-hidden flex items-center justify-center bg-green-950 border-4 border-green-500 transition-colors duration-500 relative";
-                bubble.style.animation = "breathePlus 3s infinite ease-in-out";
-                badge.className = "-mt-6 z-10 px-6 py-2 rounded-2xl bg-gray-900 border-2 border-green-500 shadow-xl flex flex-col items-center min-w-[150px] transition-colors duration-500";
-                valEl.className = "text-2xl font-black text-green-400";
+            valEl.innerText = formatMoney(st.profit);
+            roiEl.innerText = `${st.roi > 0 ? '+' : ''}${st.roi.toFixed(1)}% ROI`;
+
+            document.getElementById('statWin').innerText = st.wins;
+            document.getElementById('statRefund').innerText = st.refunds;
+            document.getElementById('statLoss').innerText = st.losses;
+
+            // Прогресс-бар
+            const total = st.total || 1;
+            document.getElementById('barWin').style.width = st.total ? `${(st.wins / total) * 100}%` : '0%';
+            document.getElementById('barRefund').style.width = st.total ? `${(st.refunds / total) * 100}%` : '0%';
+            document.getElementById('barLoss').style.width = st.total ? `${(st.losses / total) * 100}%` : '0%';
+
+            // Цвета и видео
+            if (st.profit > 0) {
+                bubble.className = 'w-40 h-40 rounded-full overflow-hidden flex items-center justify-center bg-emerald-950 border-4 border-emerald-500 transition-colors duration-500 relative z-10';
+                bubble.style.animation = 'breathePlus 3s infinite ease-in-out';
+                card.className = '-mt-5 w-full glass-card rounded-2xl pt-7 pb-4 px-5 border border-emerald-500/40 shadow-2xl text-center transition-colors duration-500';
+                valEl.className = 'text-3xl font-black text-emerald-400 mt-0.5 tracking-tight';
+                roiEl.className = 'inline-block mt-1.5 px-3 py-0.5 rounded-full text-xs font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30';
                 setProfitVideo('win.mp4');
-            } else if (profit < 0) {
-                bubble.className = "w-56 h-56 rounded-full overflow-hidden flex items-center justify-center bg-red-950 border-4 border-red-500 transition-colors duration-500 relative";
-                bubble.style.animation = "breatheMinus 3s infinite ease-in-out";
-                badge.className = "-mt-6 z-10 px-6 py-2 rounded-2xl bg-gray-900 border-2 border-red-500 shadow-xl flex flex-col items-center min-w-[150px] transition-colors duration-500";
-                valEl.className = "text-2xl font-black text-red-400";
+            } else if (st.profit < 0) {
+                bubble.className = 'w-40 h-40 rounded-full overflow-hidden flex items-center justify-center bg-rose-950 border-4 border-rose-500 transition-colors duration-500 relative z-10';
+                bubble.style.animation = 'breatheMinus 3s infinite ease-in-out';
+                card.className = '-mt-5 w-full glass-card rounded-2xl pt-7 pb-4 px-5 border border-rose-500/40 shadow-2xl text-center transition-colors duration-500';
+                valEl.className = 'text-3xl font-black text-rose-400 mt-0.5 tracking-tight';
+                roiEl.className = 'inline-block mt-1.5 px-3 py-0.5 rounded-full text-xs font-bold bg-rose-500/15 text-rose-300 border border-rose-500/30';
                 setProfitVideo('loss.mp4');
             } else {
-                bubble.className = "w-56 h-56 rounded-full overflow-hidden flex items-center justify-center bg-gray-800 border-4 border-gray-500 transition-colors duration-500 relative";
-                bubble.style.animation = "breatheZero 3s infinite ease-in-out";
-                badge.className = "-mt-6 z-10 px-6 py-2 rounded-2xl bg-gray-900 border-2 border-gray-600 shadow-xl flex flex-col items-center min-w-[150px] transition-colors duration-500";
-                valEl.className = "text-2xl font-black text-white";
+                bubble.className = 'w-40 h-40 rounded-full overflow-hidden flex items-center justify-center bg-slate-800 border-4 border-slate-600 transition-colors duration-500 relative z-10';
+                bubble.style.animation = 'breatheZero 3s infinite ease-in-out';
+                card.className = '-mt-5 w-full glass-card rounded-2xl pt-7 pb-4 px-5 border border-slate-700/70 shadow-2xl text-center transition-colors duration-500';
+                valEl.className = 'text-3xl font-black text-white mt-0.5 tracking-tight';
+                roiEl.className = 'inline-block mt-1.5 px-3 py-0.5 rounded-full text-xs font-bold bg-slate-800 text-slate-300 border border-slate-700';
                 setProfitVideo('');
+            }
+
+            // Таблица верификатора за последние 4 месяца от текущего
+            const tbody = document.getElementById('monthlyTableBody');
+            let rowsHtml = '';
+            for (let i = 0; i < 4; i++) {
+                let m = now.getMonth() - i;
+                let y = now.getFullYear();
+                if (m < 0) { m += 12; y--; }
+
+                const items = allHistory.filter(item => {
+                    const d = getItemMonthYear(item);
+                    return d.month === m && d.year === y;
+                });
+                const ms = computePeriodStats(items);
+                const profitColor = ms.profit > 0 ? 'text-emerald-400' : (ms.profit < 0 ? 'text-rose-400' : 'text-slate-400');
+
+                rowsHtml += `
+                    <tr class="hover:bg-slate-800/40 transition">
+                        <td class="py-2.5 px-4 font-semibold text-slate-200">${MONTH_NAMES[m]} ${y}</td>
+                        <td class="py-2.5 px-2 text-center text-slate-400">
+                            <span class="text-emerald-400">${ms.wins}</span> /
+                            <span class="text-sky-400">${ms.refunds}</span> /
+                            <span class="text-rose-400">${ms.losses}</span>
+                        </td>
+                        <td class="py-2.5 px-4 text-right font-bold ${profitColor}">${formatMoney(ms.profit)}</td>
+                    </tr>`;
+            }
+            tbody.innerHTML = rowsHtml;
+        }
+
+        // --- ОТРИСОВКА ИСТОРИИ ---
+        function getStatusBadge(status) {
+            switch(status) {
+                case 'win': return '<span class="bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 px-2.5 py-0.5 rounded-full text-[11px] font-bold">✅ Выигрыш</span>';
+                case 'loss': return '<span class="bg-rose-500/15 text-rose-400 border border-rose-500/30 px-2.5 py-0.5 rounded-full text-[11px] font-bold">❌ Проигрыш</span>';
+                case 'refund': return '<span class="bg-sky-500/15 text-sky-400 border border-sky-500/30 px-2.5 py-0.5 rounded-full text-[11px] font-bold">🔄 Возврат</span>';
+                default: return '<span class="bg-amber-500/15 text-amber-300 border border-amber-500/30 px-2.5 py-0.5 rounded-full text-[11px] font-bold animate-pulse">⏳ В игре</span>';
             }
         }
 
-        // Отрисовка списка истории
-        socket.on('history_update', (history) => {
-            calculateStats(history);
+        function getBorderColor(status) {
+            switch(status) {
+                case 'win': return 'border-emerald-500/40';
+                case 'loss': return 'border-rose-500/35';
+                case 'refund': return 'border-sky-500/35';
+                default: return 'border-slate-700/70';
+            }
+        }
 
+        function renderHistory() {
+            const activeItems = allHistory.filter(i => i.status === 'pending');
+            const completedItems = allHistory.filter(i => i.status !== 'pending');
+
+            document.getElementById('countActive').innerText = activeItems.length;
+            document.getElementById('countCompleted').innerText = completedItems.length;
+
+            const itemsToShow = historySubTab === 'active' ? activeItems : completedItems;
             const list = document.getElementById('historyList');
-            if (history.length === 0) {
+
+            if (itemsToShow.length === 0) {
                 list.innerHTML = `
-                    <div class="bg-gray-800/60 rounded-2xl p-8 text-center border border-gray-700/50">
-                        <div class="text-3xl mb-2">📭</div>
-                        <p class="text-gray-400 text-sm">История сигналов пока пуста.</p>
+                    <div class="glass-card rounded-2xl p-8 text-center border border-slate-800">
+                        <div class="text-3xl mb-2">${historySubTab === 'active' ? '🎯' : '📭'}</div>
+                        <p class="text-slate-400 text-sm">${historySubTab === 'active' ? 'Активных сигналов сейчас нет.' : 'Завершенных сигналов пока нет.'}</p>
                     </div>`;
                 return;
             }
 
-            list.innerHTML = history.map(item => {
+            list.innerHTML = itemsToShow.map(item => {
                 let matchContent = '';
-                
-                if (item.type === 'single' || !item.events || item.events.length === 0) {
+                const isExpress = item.type === 'express' && item.events && item.events.length > 0;
+
+                if (!isExpress) {
                     matchContent = `
-                        <h3 class="font-bold text-base text-white mt-0.5">${item.match}</h3>
-                        <p class="text-gray-300 mt-2 text-sm">Исход: <span class="text-white font-semibold">${item.bet}</span></p>
+                        <div class="mt-1">${formatMatchTitle(item.match)}</div>
+                        <p class="text-slate-400 mt-2 text-xs">Исход: <span class="text-white font-semibold text-sm">${item.bet}</span></p>
                     `;
                 } else {
                     matchContent = `
                         <div class="flex items-center gap-2 mb-2">
-                            <span class="bg-purple-600/30 text-purple-300 text-[10px] uppercase font-bold px-2 py-0.5 rounded border border-purple-500/50">⚡ Экспресс</span>
+                            <span class="bg-purple-500/20 text-purple-300 text-[10px] uppercase font-bold px-2.5 py-0.5 rounded-full border border-purple-500/40">⚡ Экспресс · ${item.events.length} соб.</span>
                         </div>
-                        <div class="space-y-1.5 mt-2 bg-gray-800/50 p-2 rounded-lg border border-gray-700/50">
+                        <div class="space-y-2 mt-2 bg-slate-900/60 p-2.5 rounded-xl border border-slate-800">
                             ${item.events.map(ev => `
-                                <div class="text-xs border-b border-gray-700/50 pb-1 last:border-0 last:pb-0">
-                                    <div class="text-gray-300">${ev.match}</div>
-                                    <div class="flex justify-between mt-0.5">
-                                        <span class="text-white font-medium">${ev.bet}</span>
-                                        <span class="text-green-400">${ev.odds}</span>
+                                <div class="border-b border-slate-800 pb-2 last:border-0 last:pb-0">
+                                    ${formatMatchTitle(ev.match)}
+                                    <div class="flex justify-between items-center mt-1 text-xs">
+                                        <span class="text-slate-300">${ev.bet}</span>
+                                        <span class="text-emerald-400 font-bold">${ev.odds}</span>
                                     </div>
                                 </div>
                             `).join('')}
@@ -282,39 +553,44 @@
                 }
 
                 return `
-                <div class="rounded-xl p-4 border ${getBorderColor(item.status)} shadow-md transition">
-                    <div class="flex justify-between items-start mb-2">
-                        <span class="text-[11px] text-gray-400">🕒 ${item.time}</span>
+                <div class="glass-card rounded-2xl p-4 border ${getBorderColor(item.status)} shadow-lg transition">
+                    <div class="flex justify-between items-center mb-2">
+                        <span class="text-[11px] text-slate-400">🕒 ${item.time}</span>
                         ${getStatusBadge(item.status)}
                     </div>
                     ${matchContent}
-                    <div class="bg-gray-900/90 rounded-lg p-3 mt-3 flex justify-between items-center text-sm border border-gray-800">
-                        <p class="text-yellow-400 font-medium text-xs">💰 Ставка: ${item.amount}</p>
-                        <div class="text-right bg-gray-800 px-3 py-1.5 rounded-lg border border-gray-700">
-                            <span class="text-[10px] text-gray-400 block uppercase">Кэф</span>
-                            <span class="text-base font-bold text-green-400">${item.odds}</span>
+                    <div class="bg-slate-950/60 rounded-xl p-3 mt-3 flex justify-between items-center border border-slate-800/80">
+                        <div>
+                            <span class="text-[10px] text-slate-500 block uppercase">Ставка</span>
+                            <span class="text-amber-300 font-bold text-sm">${item.amount}</span>
+                        </div>
+                        <div class="text-right bg-slate-900 px-3 py-1 rounded-lg border border-slate-700/70">
+                            <span class="text-[10px] text-slate-400 block uppercase">Коэф.</span>
+                            <span class="text-base font-extrabold text-emerald-400">${item.odds}</span>
                         </div>
                     </div>
                 </div>`;
             }).join('');
+        }
+
+        // --- SOCKET.IO ---
+        socket.on('history_update', (history) => {
+            allHistory = history || [];
+            renderHistory();
+            renderStats();
         });
 
-        // Всплывающий баннер при новом сигнале
         socket.on('new_signal', (data) => {
             if (tg.HapticFeedback) {
                 tg.HapticFeedback.notificationOccurred('success');
             }
-            
             document.getElementById('matchName').innerText = data.type === 'express' ? '⚡ ЭКСПРЕСС' : data.match;
-            document.getElementById('betDetails').innerText = `КФ: ${data.odds}`;
-            document.getElementById('betAmount').innerText = `💰 Сумма: ${data.amount}`;
-            
+            document.getElementById('betDetails').innerText = `Коэф: ${data.odds}`;
+            document.getElementById('betAmount').innerText = `💰 ${data.amount}`;
+
             const banner = document.getElementById('notificationBanner');
             banner.classList.add('show');
-            
-            setTimeout(() => {
-                banner.classList.remove('show');
-            }, 10000);
+            setTimeout(() => banner.classList.remove('show'), 10000);
         });
     </script>
 </body>
