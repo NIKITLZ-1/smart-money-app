@@ -25,6 +25,9 @@
         }
         .notification.show { transform: translateY(0); }
 
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
         @keyframes breathePlus {
             0%, 100% { transform: scale(1); box-shadow: 0 0 22px rgba(16, 185, 129, 0.45); }
             50% { transform: scale(1.03); box-shadow: 0 0 42px rgba(16, 185, 129, 0.85); }
@@ -60,23 +63,13 @@
         <p id="headerSubtitle" class="text-[11px] text-slate-400 tracking-wider uppercase mt-0.5">Матч-центр</p>
     </div>
 
-    <!-- ВКЛАДКА 1: МАТЧ-ЦЕНТР -->
+    <!-- ВКЛАДКА 1: МАТЧ-ЦЕНТР (РАДАР + ГОЛОСОВАНИЕ) -->
     <div id="tabMatchCenter" class="space-y-4">
-        <div class="glass-card rounded-2xl p-6 text-center border border-slate-700/60 shadow-lg">
-            <div class="text-4xl mb-3">⚽</div>
-            <h2 class="text-xl font-bold text-white">Матч-центр</h2>
-            <div class="inline-block bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-semibold px-3 py-1 rounded-full mt-2">
-                Скоро появится
-            </div>
-            <p class="text-sm text-slate-400 mt-3 leading-relaxed">
-                Здесь будет расписание ключевых матчей дня и статистика выбранных лиг в реальном времени.
-            </p>
-        </div>
+        <!-- Фильтры по лигам -->
+        <div id="radarFilters" class="flex gap-2 overflow-x-auto pb-1 no-scrollbar"></div>
 
-        <div class="glass-card rounded-2xl p-5 text-center border border-slate-800/80">
-            <div class="animate-pulse w-8 h-8 bg-emerald-500 rounded-full mx-auto mb-2 opacity-30"></div>
-            <p class="text-xs text-slate-400">Радар активен. Новые сигналы появятся прямо на экране и сохранятся во вкладке «История».</p>
-        </div>
+        <!-- Список матчей Радара -->
+        <div id="radarList" class="space-y-3"></div>
     </div>
 
     <!-- ВКЛАДКА 2: ИСТОРИЯ СИГНАЛОВ -->
@@ -201,7 +194,7 @@
             'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'
         ];
 
-       // --- СЛОВАРЬ ЛОГОТИПОВ (ТОП ФУТБОЛ + КХЛ) ---
+        // --- СЛОВАРЬ ЛОГОТИПОВ (ТОП ФУТБОЛ + КХЛ) ---
         const SOCCER_CDN = 'https://a.espncdn.com/i/teamlogos/soccer/500/';
 
         const TEAM_LOGOS = {
@@ -369,7 +362,7 @@
         function getTeamLogoHTML(teamName) {
             const clean = teamName.trim().toLowerCase();
 
-            // 1. Проверяем КХЛ-клубы (если это хоккейный клуб из списка)
+            // 1. Проверяем КХЛ-клубы
             for (const key of SORTED_KHL_KEYS) {
                 if (clean === key || clean.includes(key)) {
                     const b = KHL_BADGES[key];
@@ -538,7 +531,6 @@
 
             const st = computePeriodStats(monthItems);
 
-            // Текстовые значения
             const valEl = document.getElementById('profitValue');
             const roiEl = document.getElementById('roiBadge');
             const bubble = document.getElementById('profitBubble');
@@ -551,13 +543,11 @@
             document.getElementById('statRefund').innerText = st.refunds;
             document.getElementById('statLoss').innerText = st.losses;
 
-            // Прогресс-бар
             const total = st.total || 1;
             document.getElementById('barWin').style.width = st.total ? `${(st.wins / total) * 100}%` : '0%';
             document.getElementById('barRefund').style.width = st.total ? `${(st.refunds / total) * 100}%` : '0%';
             document.getElementById('barLoss').style.width = st.total ? `${(st.losses / total) * 100}%` : '0%';
 
-            // Цвета и видео
             if (st.profit > 0) {
                 bubble.className = 'w-40 h-40 rounded-full overflow-hidden flex items-center justify-center bg-emerald-950 border-4 border-emerald-500 transition-colors duration-500 relative z-10';
                 bubble.style.animation = 'breathePlus 3s infinite ease-in-out';
@@ -581,7 +571,6 @@
                 setProfitVideo('');
             }
 
-            // Таблица верификатора за последние 4 месяца от текущего
             const tbody = document.getElementById('monthlyTableBody');
             let rowsHtml = '';
             for (let i = 0; i < 4; i++) {
@@ -697,11 +686,131 @@
             }).join('');
         }
 
+        // --- МАТЧ-ЦЕНТР (РАДАР + ГОЛОСОВАНИЕ) ---
+        let radarMatches = [];
+        let selectedLeague = 'Все';
+        let userVotes = JSON.parse(localStorage.getItem('smartMoneyVotes') || '{}');
+
+        function getRadarStatusBadge(status) {
+            if (status === 'signal') {
+                return '<span class="bg-orange-500/15 text-orange-400 border border-orange-500/40 px-2.5 py-0.5 rounded-full text-[11px] font-bold">🔥 Возможен сигнал</span>';
+            }
+            if (status === 'lineups') {
+                return '<span class="bg-amber-500/15 text-amber-300 border border-amber-500/40 px-2.5 py-0.5 rounded-full text-[11px] font-bold">⚡ Ждем составы</span>';
+            }
+            return '<span class="bg-sky-500/15 text-sky-400 border border-sky-500/40 px-2.5 py-0.5 rounded-full text-[11px] font-bold">👀 На радаре</span>';
+        }
+
+        function setRadarLeague(league) {
+            selectedLeague = league;
+            renderRadar();
+        }
+
+        function voteRadar(id, choice) {
+            const prevChoice = userVotes[id] || null;
+            if (prevChoice === choice) return;
+
+            userVotes[id] = choice;
+            localStorage.setItem('smartMoneyVotes', JSON.stringify(userVotes));
+
+            if (tg.HapticFeedback) {
+                tg.HapticFeedback.impactOccurred('light');
+            }
+            socket.emit('vote_radar', { id, choice, prevChoice });
+        }
+
+        function pluralVotes(n) {
+            const mod10 = n % 10, mod100 = n % 100;
+            if (mod10 === 1 && mod100 !== 11) return `${n} голос`;
+            if (mod10 >= 2 && mod10 <= 4 && (mod100 < 10 || mod100 >= 20)) return `${n} голоса`;
+            return `${n} голосов`;
+        }
+
+        function renderRadar() {
+            const filtersEl = document.getElementById('radarFilters');
+            const listEl = document.getElementById('radarList');
+
+            const leagues = ['Все', ...new Set(radarMatches.map(m => m.league))];
+            if (!leagues.includes(selectedLeague)) selectedLeague = 'Все';
+
+            filtersEl.innerHTML = leagues.map(l => {
+                const active = l === selectedLeague;
+                const icon = l === 'Все' ? '' : (l === 'КХЛ' ? '🏒 ' : '⚽ ');
+                const cls = active
+                    ? 'bg-emerald-500 text-slate-950 border-emerald-400'
+                    : 'glass-card text-slate-300 border-slate-700/70';
+                return `<button onclick="setRadarLeague('${l}')" class="px-3.5 py-1.5 rounded-full text-xs font-bold border whitespace-nowrap transition ${cls}">${icon}${l}</button>`;
+            }).join('');
+
+            const filtered = selectedLeague === 'Все'
+                ? radarMatches
+                : radarMatches.filter(m => m.league === selectedLeague);
+
+            if (filtered.length === 0) {
+                listEl.innerHTML = `
+                    <div class="glass-card rounded-2xl p-8 text-center border border-slate-800">
+                        <div class="text-3xl mb-2">📡</div>
+                        <h3 class="text-sm font-bold text-white">Радар сканирует линию</h3>
+                        <p class="text-xs text-slate-400 mt-1">Скоро здесь появятся главные матчи дня для голосования.</p>
+                    </div>`;
+                return;
+            }
+
+            listEl.innerHTML = filtered.map(m => {
+                const totalVotes = (m.votes.p1 || 0) + (m.votes.x || 0) + (m.votes.p2 || 0);
+                const pct = (val) => totalVotes > 0 ? Math.round((val / totalVotes) * 100) : 0;
+                const myVote = userVotes[m.id];
+
+                const btnHTML = (key, label, odd) => {
+                    const isSelected = myVote === key;
+                    const p = pct(m.votes[key] || 0);
+                    const btnCls = isSelected
+                        ? 'bg-emerald-500/20 border-emerald-400 text-white shadow-[0_0_15px_rgba(16,185,129,0.25)]'
+                        : 'bg-slate-900/70 border-slate-700/70 text-slate-200 hover:border-slate-500';
+                    const subText = isSelected
+                        ? `<span class="text-emerald-400 font-bold">✓ ${p}%</span>`
+                        : `<span class="text-slate-400">${p}%</span>`;
+
+                    return `
+                        <button onclick="voteRadar(${m.id}, '${key}')" class="rounded-xl py-2 px-1 border transition flex flex-col items-center active:scale-95 ${btnCls}">
+                            <div class="text-xs font-bold">${label} <span class="text-slate-400 font-normal">·</span> <span class="${isSelected ? 'text-emerald-300' : 'text-white'}">${odd}</span></div>
+                            <div class="text-[11px] mt-0.5">${subText}</div>
+                        </button>`;
+                };
+
+                return `
+                <div class="glass-card rounded-2xl p-4 border border-slate-700/60 shadow-lg space-y-3">
+                    <div class="flex justify-between items-center">
+                        ${getRadarStatusBadge(m.status)}
+                        <span class="text-xs font-semibold text-slate-400">${m.time}</span>
+                    </div>
+
+                    <div>${formatMatchTitle(m.match)}</div>
+
+                    <div class="grid grid-cols-3 gap-2">
+                        ${btnHTML('p1', 'П1', m.odds.p1)}
+                        ${btnHTML('x', 'Х', m.odds.x)}
+                        ${btnHTML('p2', 'П2', m.odds.p2)}
+                    </div>
+
+                    <div class="flex justify-between items-center pt-1 border-t border-slate-800/80 text-[11px] text-slate-400">
+                        <span>👥 ${pluralVotes(totalVotes)}</span>
+                        <span>${m.sport} · ${m.league}</span>
+                    </div>
+                </div>`;
+            }).join('');
+        }
+
         // --- SOCKET.IO ---
         socket.on('history_update', (history) => {
             allHistory = history || [];
             renderHistory();
             renderStats();
+        });
+
+        socket.on('radar_update', (matches) => {
+            radarMatches = matches || [];
+            renderRadar();
         });
 
         socket.on('new_signal', (data) => {
