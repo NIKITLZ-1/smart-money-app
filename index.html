@@ -201,62 +201,186 @@
             'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'
         ];
 
-        // --- СЛОВАРЬ ЛОГОТИПОВ (ТОП ФУТБОЛ + ХОККЕЙ) ---
+       // --- СЛОВАРЬ ЛОГОТИПОВ (ТОП ФУТБОЛ + КХЛ) ---
         const SOCCER_CDN = 'https://a.espncdn.com/i/teamlogos/soccer/500/';
-        const NHL_CDN = 'https://a.espncdn.com/i/teamlogos/nhl/500/';
 
         const TEAM_LOGOS = {
-            // Испания
-            'реал': SOCCER_CDN + '86.png', 'реал мадрид': SOCCER_CDN + '86.png',
+            // === АПЛ (Англия) ===
+            'арсенал': SOCCER_CDN + '359.png',
+            'астон вилла': SOCCER_CDN + '362.png', 'вилла': SOCCER_CDN + '362.png',
+            'борнмут': SOCCER_CDN + '349.png',
+            'брентфорд': SOCCER_CDN + '337.png',
+            'брайтон': SOCCER_CDN + '331.png',
+            'челси': SOCCER_CDN + '363.png',
+            'кристал пэлас': SOCCER_CDN + '384.png', 'пэлас': SOCCER_CDN + '384.png',
+            'эвертон': SOCCER_CDN + '368.png',
+            'фулхэм': SOCCER_CDN + '370.png',
+            'ипсвич': SOCCER_CDN + '373.png',
+            'лестер': SOCCER_CDN + '375.png',
+            'ливерпуль': SOCCER_CDN + '364.png',
+            'манчестер сити': SOCCER_CDN + '382.png', 'ман сити': SOCCER_CDN + '382.png', 'мс': SOCCER_CDN + '382.png',
+            'манчестер юнайтед': SOCCER_CDN + '360.png', 'ман юнайтед': SOCCER_CDN + '360.png', 'мю': SOCCER_CDN + '360.png',
+            'ньюкасл': SOCCER_CDN + '361.png',
+            'ноттингем форест': SOCCER_CDN + '393.png', 'ноттингем': SOCCER_CDN + '393.png',
+            'саутгемптон': SOCCER_CDN + '376.png',
+            'тоттенхэм': SOCCER_CDN + '367.png', 'шпоры': SOCCER_CDN + '367.png',
+            'вест хэм': SOCCER_CDN + '371.png',
+            'вулверхэмптон': SOCCER_CDN + '380.png', 'вулвз': SOCCER_CDN + '380.png',
+            'лидс': SOCCER_CDN + '357.png', 'бернли': SOCCER_CDN + '379.png', 'сандерленд': SOCCER_CDN + '366.png',
+
+            // === ЛА ЛИГА (Испания) ===
+            'реал мадрид': SOCCER_CDN + '86.png', 'реал': SOCCER_CDN + '86.png',
             'барселона': SOCCER_CDN + '83.png', 'барса': SOCCER_CDN + '83.png',
-            'атлетико': SOCCER_CDN + '1068.png', 'атлетико мадрид': SOCCER_CDN + '1068.png',
-            'севилья': SOCCER_CDN + '243.png', 'вильярреал': SOCCER_CDN + '102.png',
-            'валенсия': SOCCER_CDN + '94.png', 'бетис': SOCCER_CDN + '244.png',
-            'реал сосьедад': SOCCER_CDN + '89.png', 'атлетик': SOCCER_CDN + '93.png', 'жирона': SOCCER_CDN + '9812.png',
+            'атлетико мадрид': SOCCER_CDN + '1068.png', 'атлетико': SOCCER_CDN + '1068.png',
+            'атлетик бильбао': SOCCER_CDN + '93.png', 'атлетик': SOCCER_CDN + '93.png', 'бильбао': SOCCER_CDN + '93.png',
+            'реал сосьедад': SOCCER_CDN + '89.png', 'сосьедад': SOCCER_CDN + '89.png',
+            'вильярреал': SOCCER_CDN + '102.png',
+            'бетис': SOCCER_CDN + '244.png', 'реал бетис': SOCCER_CDN + '244.png',
+            'севилья': SOCCER_CDN + '243.png',
+            'валенсия': SOCCER_CDN + '94.png',
+            'жирона': SOCCER_CDN + '9812.png',
+            'сельта': SOCCER_CDN + '85.png',
+            'осасуна': SOCCER_CDN + '97.png',
+            'хетафе': SOCCER_CDN + '2922.png',
+            'мальока': SOCCER_CDN + '84.png', 'мальорка': SOCCER_CDN + '84.png',
+            'райо вальекано': SOCCER_CDN + '101.png', 'райо': SOCCER_CDN + '101.png',
+            'эспаньол': SOCCER_CDN + '88.png',
+            'алавес': SOCCER_CDN + '96.png',
+            'лас-пальмас': SOCCER_CDN + '98.png', 'лас пальмас': SOCCER_CDN + '98.png',
+            'леганес': SOCCER_CDN + '17534.png',
+            'вальядолид': SOCCER_CDN + '95.png',
 
-            // Англия
-            'арсенал': SOCCER_CDN + '359.png', 'челси': SOCCER_CDN + '363.png',
-            'ливерпуль': SOCCER_CDN + '364.png', 'манчестер сити': SOCCER_CDN + '382.png', 'ман сити': SOCCER_CDN + '382.png', 'мс': SOCCER_CDN + '382.png',
-            'манчестер юнайтед': SOCCER_CDN + '360.png', 'мю': SOCCER_CDN + '360.png',
-            'тоттенхэм': SOCCER_CDN + '367.png', 'ньюкасл': SOCCER_CDN + '361.png',
-            'астон вилла': SOCCER_CDN + '362.png', 'брайтон': SOCCER_CDN + '331.png', 'вест хэм': SOCCER_CDN + '371.png',
-
-            // Италия
-            'интер': SOCCER_CDN + '110.png', 'милан': SOCCER_CDN + '103.png',
+            // === СЕРИЯ А (Италия) ===
+            'интер': SOCCER_CDN + '110.png',
+            'милан': SOCCER_CDN + '103.png',
             'ювентус': SOCCER_CDN + '111.png', 'юве': SOCCER_CDN + '111.png',
-            'наполи': SOCCER_CDN + '114.png', 'рома': SOCCER_CDN + '104.png',
-            'лацио': SOCCER_CDN + '112.png', 'аталанта': SOCCER_CDN + '105.png', 'фиорентина': SOCCER_CDN + '109.png',
+            'наполи': SOCCER_CDN + '114.png',
+            'аталанта': SOCCER_CDN + '105.png',
+            'рома': SOCCER_CDN + '104.png',
+            'лацио': SOCCER_CDN + '112.png',
+            'фиорентина': SOCCER_CDN + '109.png',
+            'болонья': SOCCER_CDN + '107.png',
+            'торино': SOCCER_CDN + '239.png',
+            'удинезе': SOCCER_CDN + '118.png',
+            'дженоа': SOCCER_CDN + '3263.png',
+            'кальяри': SOCCER_CDN + '2925.png',
+            'верона': SOCCER_CDN + '119.png', 'эллас верона': SOCCER_CDN + '119.png',
+            'эмполи': SOCCER_CDN + '2574.png',
+            'лечче': SOCCER_CDN + '113.png',
+            'парма': SOCCER_CDN + '115.png',
+            'комо': SOCCER_CDN + '2572.png',
+            'монца': SOCCER_CDN + '4007.png',
+            'венеция': SOCCER_CDN + '17530.png',
 
-            // Германия и Франция
-            'бавария': SOCCER_CDN + '132.png', 'боруссия': SOCCER_CDN + '124.png', 'боруссия д': SOCCER_CDN + '124.png', 'дортмунд': SOCCER_CDN + '124.png',
-            'байер': SOCCER_CDN + '131.png', 'лейпциг': SOCCER_CDN + '11420.png', 'айнтрахт': SOCCER_CDN + '125.png',
+            // === БУНДЕСЛИГА (Германия) ===
+            'бавария': SOCCER_CDN + '132.png',
+            'боруссия д': SOCCER_CDN + '124.png', 'боруссия дортмунд': SOCCER_CDN + '124.png', 'дортмунд': SOCCER_CDN + '124.png', 'боруссия': SOCCER_CDN + '124.png',
+            'боруссия м': SOCCER_CDN + '268.png', 'менхенгладбах': SOCCER_CDN + '268.png', 'гладбах': SOCCER_CDN + '268.png',
+            'байер': SOCCER_CDN + '131.png', 'леверкузен': SOCCER_CDN + '131.png',
+            'лейпциг': SOCCER_CDN + '11420.png', 'рб лейпциг': SOCCER_CDN + '11420.png',
+            'айнтрахт': SOCCER_CDN + '125.png', 'франкфурт': SOCCER_CDN + '125.png',
+            'штутгарт': SOCCER_CDN + '134.png',
+            'вольфсбург': SOCCER_CDN + '138.png',
+            'фрайбург': SOCCER_CDN + '126.png',
+            'вердер': SOCCER_CDN + '137.png',
+            'хоффенхайм': SOCCER_CDN + '7911.png',
+            'майнц': SOCCER_CDN + '2950.png',
+            'аугсбург': SOCCER_CDN + '3841.png',
+            'унион': SOCCER_CDN + '598.png', 'унион берлин': SOCCER_CDN + '598.png',
+            'бохум': SOCCER_CDN + '121.png',
+            'санкт-паули': SOCCER_CDN + '270.png',
+            'хайденхайм': SOCCER_CDN + '6418.png',
+
+            // === ЛИГА 1 (Франция) ===
             'псж': SOCCER_CDN + '160.png', 'пари сен-жермен': SOCCER_CDN + '160.png',
-            'марсель': SOCCER_CDN + '176.png', 'монако': SOCCER_CDN + '174.png', 'лион': SOCCER_CDN + '167.png', 'лилль': SOCCER_CDN + '166.png',
+            'марсель': SOCCER_CDN + '176.png',
+            'монако': SOCCER_CDN + '174.png',
+            'лион': SOCCER_CDN + '167.png',
+            'лилль': SOCCER_CDN + '166.png',
+            'ницца': SOCCER_CDN + '2502.png',
+            'ланс': SOCCER_CDN + '175.png',
+            'ренн': SOCCER_CDN + '169.png',
+            'брест': SOCCER_CDN + '6997.png',
+            'страсбур': SOCCER_CDN + '180.png', 'страсбург': SOCCER_CDN + '180.png',
+            'реймс': SOCCER_CDN + '3243.png',
+            'тулуза': SOCCER_CDN + '179.png',
+            'нант': SOCCER_CDN + '165.png',
+            'монпелье': SOCCER_CDN + '274.png',
+            'осер': SOCCER_CDN + '172.png',
+            'сент-этьен': SOCCER_CDN + '178.png',
 
-            // РПЛ
-            'зенит': SOCCER_CDN + '2533.png', 'спартак': SOCCER_CDN + '1942.png',
-            'цска': SOCCER_CDN + '1970.png', 'локомотив': SOCCER_CDN + '442.png',
-            'динамо': SOCCER_CDN + '596.png', 'краснодар': SOCCER_CDN + '10524.png',
+            // === РПЛ (Россия) ===
+            'зенит': SOCCER_CDN + '2533.png',
+            'спартак': SOCCER_CDN + '1942.png',
+            'цска': SOCCER_CDN + '1970.png',
+            'локомотив': SOCCER_CDN + '442.png',
+            'динамо москва': SOCCER_CDN + '596.png', 'динамо': SOCCER_CDN + '596.png',
+            'краснодар': SOCCER_CDN + '10524.png',
+            'рубин': SOCCER_CDN + '3001.png',
+            'ростов': SOCCER_CDN + '2999.png',
+            'крылья советов': SOCCER_CDN + '2997.png', 'крылья': SOCCER_CDN + '2997.png',
+            'ахмат': SOCCER_CDN + '3002.png',
 
-            // НХЛ (Хоккей)
-            'вашингтон': NHL_CDN + 'wsh.png', 'питтсбург': NHL_CDN + 'pit.png',
-            'тампа': NHL_CDN + 'tb.png', 'тампа-бэй': NHL_CDN + 'tb.png',
-            'флорида': NHL_CDN + 'fla.png', 'рейнджерс': NHL_CDN + 'nyr.png',
-            'бостон': NHL_CDN + 'bos.png', 'торонто': NHL_CDN + 'tor.png',
-            'эдмонтон': NHL_CDN + 'edm.png', 'колорадо': NHL_CDN + 'col.png',
-            'вегас': NHL_CDN + 'vgk.png', 'даллас': NHL_CDN + 'dal.png',
-            'каролина': NHL_CDN + 'car.png', 'нью-джерси': NHL_CDN + 'nj.png',
-            'чикаго': NHL_CDN + 'chi.png', 'детройт': NHL_CDN + 'det.png',
-            'монреаль': NHL_CDN + 'mtl.png', 'ванкувер': NHL_CDN + 'van.png',
-            'виннипег': NHL_CDN + 'wpg.png', 'миннесота': NHL_CDN + 'min.png'
+            // === ГРЕЦИЯ И ДРУГИЕ ТОПЫ ЕВРОПЫ ===
+            'олимпиакос': SOCCER_CDN + '435.png',
+            'панатинаикос': SOCCER_CDN + '436.png',
+            'аек': SOCCER_CDN + '887.png',
+            'паок': SOCCER_CDN + '616.png',
+            'арис': SOCCER_CDN + '2979.png',
+            'бенфика': SOCCER_CDN + '1929.png',
+            'порту': SOCCER_CDN + '437.png',
+            'спортинг': SOCCER_CDN + '2250.png',
+            'аякс': SOCCER_CDN + '139.png',
+            'псв': SOCCER_CDN + '148.png',
+            'фейеноорд': SOCCER_CDN + '142.png',
+            'галатасарай': SOCCER_CDN + '432.png',
+            'селтик': SOCCER_CDN + '256.png',
+            'рейнджерс': SOCCER_CDN + '257.png'
         };
+
+        // === КХЛ (Фирменные цветные щиты клубов) ===
+        const KHL_BADGES = {
+            'ска': { bg: '#0047AB', border: '#E31E24', text: 'СКА' },
+            'ак барс': { bg: '#006A4E', border: '#D9232E', text: 'АБ' },
+            'авангард': { bg: '#111111', border: '#D9232E', text: 'АВ' },
+            'металлург': { bg: '#003876', border: '#E31E24', text: 'ММГ' },
+            'магнитка': { bg: '#003876', border: '#E31E24', text: 'ММГ' },
+            'салават юлаев': { bg: '#007A3D', border: '#0055A5', text: 'СЮ' },
+            'салават': { bg: '#007A3D', border: '#0055A5', text: 'СЮ' },
+            'трактор': { bg: '#1A1A1A', border: '#E5E7EB', text: 'ТР' },
+            'автомобилист': { bg: '#B91C1C', border: '#111111', text: 'АВТ' },
+            'торпедо': { bg: '#004B87', border: '#FFFFFF', text: 'ТОР' },
+            'сибирь': { bg: '#005BAC', border: '#60A5FA', text: 'СИБ' },
+            'динамо минск': { bg: '#0057B7', border: '#FFFFFF', text: 'ДМН' },
+            'барыс': { bg: '#0057B7', border: '#38BDF8', text: 'БАР' },
+            'северсталь': { bg: '#111111', border: '#FACC15', text: 'СЕВ' },
+            'витязь': { bg: '#991B1B', border: '#FFFFFF', text: 'ВИТ' },
+            'нефтехимик': { bg: '#1E3A8A', border: '#EF4444', text: 'НХК' },
+            'лада': { bg: '#1D4ED8', border: '#FFFFFF', text: 'ЛАД' },
+            'амур': { bg: '#EA580C', border: '#111111', text: 'АМР' },
+            'адмирал': { bg: '#0F172A', border: '#38BDF8', text: 'АДМ' },
+            'сочи': { bg: '#0284C7', border: '#FACC15', text: 'СОЧ' },
+            'куньлунь': { bg: '#B91C1C', border: '#FACC15', text: 'КРС' }
+        };
+
+        const SORTED_LOGO_KEYS = Object.keys(TEAM_LOGOS).sort((a, b) => b.length - a.length);
+        const SORTED_KHL_KEYS = Object.keys(KHL_BADGES).sort((a, b) => b.length - a.length);
 
         function getTeamLogoHTML(teamName) {
             const clean = teamName.trim().toLowerCase();
-            let logoUrl = TEAM_LOGOS[clean];
 
+            // 1. Проверяем КХЛ-клубы (если это хоккейный клуб из списка)
+            for (const key of SORTED_KHL_KEYS) {
+                if (clean === key || clean.includes(key)) {
+                    const b = KHL_BADGES[key];
+                    return `<div class="w-5 h-5 rounded-full flex items-center justify-center text-[8px] font-black text-white shrink-0 shadow-sm" style="background:${b.bg}; border: 1.5px solid ${b.border};">${b.text}</div>`;
+                }
+            }
+
+            // 2. Ищем логотип футбольного клуба
+            let logoUrl = TEAM_LOGOS[clean];
             if (!logoUrl) {
-                for (const key in TEAM_LOGOS) {
+                for (const key of SORTED_LOGO_KEYS) {
                     if (clean.includes(key)) {
                         logoUrl = TEAM_LOGOS[key];
                         break;
