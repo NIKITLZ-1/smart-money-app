@@ -1,119 +1,174 @@
 const express = require('express');
 const http = require('http');
 const { Server } = require('socket.io');
+const path = require('path');
+const fs = require('fs');
 
 const app = express();
-app.use(express.static(__dirname));
-
 const server = http.createServer(app);
+const io = new Server(server);
 
-const io = new Server(server, {
-  cors: {
-    origin: "*", 
-    methods: ["GET", "POST"]
-  }
+app.use(express.json());
+app.use(express.static(path.join(__dirname)));
+
+const HISTORY_FILE = path.join(__dirname, 'history.json');
+const RADAR_FILE = path.join(__dirname, 'radar.json');
+
+let history = [];
+let radarMatches = [];
+
+// Загрузка истории сигналов
+if (fs.existsSync(HISTORY_FILE)) {
+    try {
+        history = JSON.parse(fs.readFileSync(HISTORY_FILE, 'utf8'));
+    } catch (e) {
+        console.error('Ошибка чтения history.json:', e);
+    }
+}
+
+// Загрузка матчей радара
+if (fs.existsSync(RADAR_FILE)) {
+    try {
+        radarMatches = JSON.parse(fs.readFileSync(RADAR_FILE, 'utf8'));
+    } catch (e) {
+        console.error('Ошибка чтения radar.json:', e);
+    }
+}
+
+function saveHistory() {
+    fs.writeFileSync(HISTORY_FILE, JSON.stringify(history, null, 2), 'utf8');
+}
+
+function saveRadar() {
+    fs.writeFileSync(RADAR_FILE, JSON.stringify(radarMatches, null, 2), 'utf8');
+}
+
+// Socket.io соединение
+io.on('connection', (socket) => {
+    console.log('Пользователь подключился:', socket.id);
+    
+    // Сразу отправляем историю и матчи радара
+    socket.emit('history_update', history);
+    socket.emit('radar_update', radarMatches);
+
+    // Голосование в матче
+    socket.on('vote_match', ({ matchId, option, userId }) => {
+        const match = radarMatches.find(m => m.id === matchId);
+        if (!match) return;
+
+        // Инициализируем структуру, если старый формат
+        if (!match.voters) match.voters = {};
+        if (!match.votes) match.votes = { p1: 0, x: 0, p2: 0 };
+
+        const prevVote = match.voters[userId];
+        if (prevVote === option) {
+            // Если нажал то же самое — отменяем голос
+            match.votes[option] = Math.max(0, match.votes[option] - 1);
+            delete match.voters[userId];
+        } else {
+            // Если передумал или голосует впервые
+            if (prevVote) {
+                match.votes[prevVote] = Math.max(0, match.votes[prevVote] - 1);
+            }
+            match.votes[option] = (match.votes[option] || 0) + 1;
+            match.voters[userId] = option;
+        }
+
+        saveRadar();
+        io.emit('radar_update', radarMatches);
+    });
 });
 
-// Твои доступы к облачному хранилищу JSONBin
-const BIN_ID = '6ad3abcaffd5d1605373fc9c';
-const MASTER_KEY = '$2a$10$W4IcAYWUgRSWshJcI/P2n.favya0zi28amoU4n.K4Rhrq4az8yXMW';
-const BIN_URL = `https://api.jsonbin.io/v3/b/${BIN_ID}`;
+// === API ЭНДПОИНТЫ ДЛЯ АДМИНКИ ===
 
-// Массив для истории
-let signalsHistory = [];
+// Добавление нового сигнала в историю
+app.post('/api/signal', (req, res) => {
+    const { type, match, bet, odds, amount, events } = req.body;
+    
+    const now = new Date();
+    const timeStr = now.toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit' }) + ' ' + 
+                    now.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
 
-// 1. Функция загрузки истории при старте сервера
-async function loadHistory() {
-  try {
-    const response = await fetch(BIN_URL, {
-      headers: { 'X-Master-Key': MASTER_KEY }
-    });
-    if (response.ok) {
-      const data = await response.json();
-      // Достаем массив history из структуры JSONBin
-      signalsHistory = data.record.history || [];
-      console.log('✅ История успешно загружена из облака! Записей:', signalsHistory.length);
-    }
-  } catch (err) {
-    console.error('Ошибка при загрузке истории:', err);
-  }
-}
-
-// 2. Функция сохранения изменений в облако
-async function saveHistory() {
-  try {
-    await fetch(BIN_URL, {
-      method: 'PUT',
-      headers: {
-        'Content-Type': 'application/json',
-        'X-Master-Key': MASTER_KEY
-      },
-      body: JSON.stringify({ history: signalsHistory })
-    });
-    console.log('☁️ Изменения сохранены в облако.');
-  } catch (err) {
-    console.error('Ошибка при сохранении:', err);
-  }
-}
-
-// Загружаем данные сразу при включении сервера
-loadHistory();
-
-io.on('connection', (socket) => {
-  console.log('Подключен клиент:', socket.id);
-
-  // Отправляем загруженную историю новому пользователю
-  socket.emit('history_update', signalsHistory);
-
-  // Новый сигнал
-  socket.on('send_signal', async (signalData) => {
     const newSignal = {
-      id: Date.now().toString(),
-      type: signalData.type || 'single', // Добавили тип: 'single' (ординар) или 'express' (экспресс)
-      match: signalData.match || 'Экспресс',
-      bet: signalData.bet || '-',
-      odds: signalData.odds, 
-      events: signalData.events || [], // Добавили массив матчей для экспресса
-      amount: signalData.amount,
-      status: 'pending',
-      time: new Date().toLocaleString('ru-RU', { 
-        timeZone: 'Europe/Moscow', 
-        hour: '2-digit', 
-        minute: '2-digit', 
-        day: '2-digit', 
-        month: '2-digit' 
-      })
+        id: Date.now().toString(),
+        type: type || 'single',
+        match: match || '',
+        bet: bet || '',
+        odds: odds || '',
+        amount: amount || '',
+        status: 'pending',
+        time: timeStr,
+        events: events || []
     };
 
-    signalsHistory.unshift(newSignal);
-    if (signalsHistory.length > 100) signalsHistory.pop(); // Храним только 100 последних
+    history.unshift(newSignal);
+    saveHistory();
 
+    io.emit('history_update', history);
     io.emit('new_signal', newSignal);
-    io.emit('history_update', signalsHistory);
-    
-    // Сохраняем в облако
-    await saveHistory();
-  });
 
-  // Изменение статуса
-  socket.on('update_status', async ({ id, status }) => {
-    const signal = signalsHistory.find(s => s.id === id);
-    if (signal) {
-      signal.status = status;
-      io.emit('history_update', signalsHistory);
-      await saveHistory();
-    }
-  });
-
-  // Удаление сигнала
-  socket.on('delete_signal', async (id) => {
-    signalsHistory = signalsHistory.filter(s => s.id !== id);
-    io.emit('history_update', signalsHistory);
-    await saveHistory();
-  });
+    res.json({ success: true, signal: newSignal });
 });
+
+// Обновление статуса сигнала (выигрыш, проигрыш, возврат)
+app.post('/api/status', (req, res) => {
+    const { id, status } = req.body;
+    const signal = history.find(s => s.id === id);
+    
+    if (signal) {
+        signal.status = status;
+        saveHistory();
+        io.emit('history_update', history);
+        return res.json({ success: true });
+    }
+    res.status(404).json({ error: 'Сигнал не найден' });
+});
+
+// Удаление сигнала из истории
+app.delete('/api/signal/:id', (req, res) => {
+    const { id } = req.params;
+    history = history.filter(s => s.id !== id);
+    saveHistory();
+    io.emit('history_update', history);
+    res.json({ success: true });
+});
+
+// --- АДМИНКА РАДАРА МАТЧЕЙ ---
+
+// Добавить матч на Радар
+app.post('/api/radar', (req, res) => {
+    const { league, teams, time, oddsP1, oddsX, oddsP2, status } = req.body;
+
+    const newMatch = {
+        id: Date.now().toString(),
+        league: league || '⚽ АПЛ',
+        teams: teams || '',
+        time: time || '',
+        odds: { p1: oddsP1 || '1.00', x: oddsX || '1.00', p2: oddsP2 || '1.00' },
+        status: status || '👀 На радаре', // 🔥 Возможен сигнал, 👀 На радаре, ⚡ Ждем составы
+        votes: { p1: 0, x: 0, p2: 0 },
+        voters: {} // userId -> 'p1'/'x'/'p2'
+    };
+
+    radarMatches.push(newMatch);
+    saveRadar();
+    io.emit('radar_update', radarMatches);
+
+    res.json({ success: true, match: newMatch });
+});
+
+// Удалить матч из Радара
+app.delete('/api/radar/:id', (req, res) => {
+    const { id } = req.params;
+    radarMatches = radarMatches.filter(m => m.id !== id);
+    saveRadar();
+    io.emit('radar_update', radarMatches);
+    res.json({ success: true });
+});
+
+// Маршруты для страниц
+app.get('/', (req, res) => res.sendFile(path.join(__dirname, 'index_2.html')));
+app.get('/admin', (req, res) => res.sendFile(path.join(__dirname, 'admin_2.html')));
 
 const PORT = process.env.PORT || 3000;
-server.listen(PORT, () => {
-  console.log(`Сервер запущен на порту ${PORT}`);
-});
+server.listen(PORT, () => console.log(`Сервер запущен на порту ${PORT}`));
