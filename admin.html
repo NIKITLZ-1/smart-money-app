@@ -3,232 +3,94 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Админ-панель Smart Money</title>
+    <title>Панель управления — Smart Money</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
 </head>
-<body class="bg-gray-900 text-white p-4 font-sans min-h-screen">
-    <div class="max-w-lg mx-auto mt-4">
-        
-        <div class="flex items-center justify-between mb-6">
-            <h1 class="text-2xl font-bold text-green-400">⚡ Smart Money Admin</h1>
-            <span id="status" class="text-xs bg-gray-800 px-3 py-1.5 rounded-full text-gray-400 border border-gray-700">Подключение...</span>
-        </div>
+<body class="bg-gray-900 text-gray-100 min-h-screen p-4 md:p-8 font-sans">
 
-        <!-- Переключатель вкладок в админке -->
-        <div class="flex bg-gray-800 rounded-xl p-1 mb-6 border border-gray-700">
-            <button onclick="switchTab('send')" id="tabBtnSend" class="w-1/2 py-2.5 rounded-lg font-bold text-sm bg-green-500 text-black transition">
-                🚀 Новый сигнал
-            </button>
-            <button onclick="switchTab('history')" id="tabBtnHistory" class="w-1/2 py-2.5 rounded-lg font-bold text-sm text-gray-400 hover:text-white transition">
-                📋 История (<span id="adminHistoryCount">0</span>)
-            </button>
-        </div>
-
-        <!-- ВКЛАДКА 1: ОТПРАВКА СИГНАЛА -->
-       <div id="viewSend" class="bg-gray-800 rounded-xl p-6 shadow-xl border border-gray-700">
-            <div class="flex gap-2 mb-4">
-                <button onclick="setSignalType('single')" id="btnTypeSingle" class="w-1/2 py-1.5 rounded bg-blue-500 text-white font-bold text-sm">Ординар</button>
-                <button onclick="setSignalType('express')" id="btnTypeExpress" class="w-1/2 py-1.5 rounded bg-gray-700 text-gray-400 font-bold text-sm">Экспресс</button>
+    <div class="max-w-4xl mx-auto space-y-6">
+        <!-- Заголовок и табы -->
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-gray-800 pb-4">
+            <div>
+                <h1 class="text-2xl font-bold text-emerald-400">Smart Money Admin</h1>
+                <p class="text-xs text-gray-400 mt-1">Управление сигналами и радаром матчей</p>
             </div>
-
-            <!-- Форма Ординара -->
-            <div id="formSingle" class="space-y-4">
-                <input type="text" id="match" placeholder="Матч (например: Реал - Барселона)" class="w-full bg-gray-700 rounded-lg p-3 outline-none focus:ring-2 focus:ring-green-500">
-                <input type="text" id="bet" placeholder="Исход (например: П1)" class="w-full bg-gray-700 rounded-lg p-3 outline-none focus:ring-2 focus:ring-green-500">
-                <input type="text" id="odds" placeholder="Коэффициент (например: 1.85)" class="w-full bg-gray-700 rounded-lg p-3 outline-none focus:ring-2 focus:ring-green-500">
-            </div>
-
-            <!-- Форма Экспресса -->
-            <div id="formExpress" class="hidden space-y-4">
-                <div id="expressEvents" class="space-y-3 p-3 bg-gray-900 rounded-lg border border-gray-700">
-                    <!-- Здесь будут поля матчей экспресса -->
-                </div>
-                <button onclick="addExpressEvent()" class="w-full border border-dashed border-gray-500 text-gray-400 py-2 rounded-lg hover:text-white hover:border-gray-300 transition">+ Добавить событие</button>
-                <input type="text" id="totalOdds" placeholder="Итоговый коэффициент (например: 4.50)" class="w-full bg-gray-700 rounded-lg p-3 outline-none focus:ring-2 focus:ring-purple-500">
-            </div>
-
-            <!-- Общая сумма и кнопка -->
-            <div class="space-y-4 mt-4 pt-4 border-t border-gray-700">
-                <input type="text" id="amount" placeholder="Сумма ставки (например: 5000 ₽ или 5%)" class="w-full bg-gray-700 rounded-lg p-3 outline-none focus:ring-2 focus:ring-green-500">
-                <button id="sendBtn" class="w-full bg-green-500 hover:bg-green-600 text-black font-bold py-3.5 rounded-lg mt-2 transition shadow-lg">
-                    🚀 ОТПРАВИТЬ СИГНАЛ
+            <div class="flex bg-gray-800 p-1 rounded-xl">
+                <button onclick="switchTab('signals')" id="tabBtnSignals" class="px-4 py-2 rounded-lg text-sm font-bold bg-emerald-500 text-slate-950 transition">
+                    Сигналы
+                </button>
+                <button onclick="switchTab('radar')" id="tabBtnRadar" class="px-4 py-2 rounded-lg text-sm font-bold text-gray-400 hover:text-white transition">
+                    Радар матчей
                 </button>
             </div>
         </div>
 
-        <!-- ВКЛАДКА 2: УПРАВЛЕНИЕ ИСТОРИЕЙ И РАСЧЕТ СТАВОК -->
-        <div id="viewHistory" class="hidden space-y-4">
-            <div id="adminHistoryList" class="space-y-3"></div>
+        <!-- ВКЛАДКА 1: СИГНАЛЫ -->
+        <div id="sectionSignals" class="space-y-6">
+            <!-- Форма отправки сигнала -->
+            <div class="bg-gray-800 rounded-2xl p-6 border border-gray-700/60 shadow-xl">
+                <h2 class="text-lg font-bold text-white mb-4">📢 Отправить новый сигнал</h2>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-400 uppercase tracking-wider mb-1">Матч (например: Реал - Барселона)</label>
+                        <input id="sigMatch" type="text" class="w-full bg-gray-900 border border-gray-700 rounded-xl px-4 py-2.5 text-white focus:border-emerald-500 outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-400 uppercase tracking-wider mb-1">Ставка / Исход (например: П1 / ТБ 2.5)</label>
+                        <input id="sigBet" type="text" class="w-full bg-gray-900 border border-gray-700 rounded-xl px-4 py-2.5 text-white focus:border-emerald-500 outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-400 uppercase tracking-wider mb-1">Коэффициент</label>
+                        <input id="sigOdds" type="text" class="w-full bg-gray-900 border border-gray-700 rounded-xl px-4 py-2.5 text-white focus:border-emerald-500 outline-none" placeholder="1.95">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-400 uppercase tracking-wider mb-1">Сумма (например: 5 000 ₽ / 5%)</label>
+                        <input id="sigAmount" type="text" class="w-full bg-gray-900 border border-gray-700 rounded-xl px-4 py-2.5 text-white focus:border-emerald-500 outline-none" placeholder="5 000 ₽">
+                    </div>
+                </div>
+
+                <button onclick="sendSignal()" class="w-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold py-3 rounded-xl mt-5 transition shadow-lg shadow-emerald-500/20 active:scale-[0.99]">
+                    Опубликовать Сигнал 🚀
+                </button>
+            </div>
+
+            <!-- Список сигналов -->
+            <div class="bg-gray-800 rounded-2xl p-6 border border-gray-700/60 shadow-xl">
+                <h2 class="text-lg font-bold text-white mb-4">📋 Текущие сигналы в приложении</h2>
+                <div id="signalsList" class="space-y-3"></div>
+            </div>
         </div>
 
-    </div>
-
-    <script>
-        const socket = io();
-
-        socket.on('connect', () => {
-            const st = document.getElementById('status');
-            st.innerText = '🟢 Онлайн';
-            st.className = 'text-xs bg-green-500/10 px-3 py-1.5 rounded-full text-green-400 border border-green-500/30';
-        });
-
-        function switchTab(tab) {
-            const viewSend = document.getElementById('viewSend');
-            const viewHistory = document.getElementById('viewHistory');
-            const btnSend = document.getElementById('tabBtnSend');
-            const btnHistory = document.getElementById('tabBtnHistory');
-
-            if (tab === 'send') {
-                viewSend.classList.remove('hidden');
-                viewHistory.classList.add('hidden');
-                btnSend.className = 'w-1/2 py-2.5 rounded-lg font-bold text-sm bg-green-500 text-black transition';
-                btnHistory.className = 'w-1/2 py-2.5 rounded-lg font-bold text-sm text-gray-400 hover:text-white transition';
-            } else {
-                viewSend.classList.add('hidden');
-                viewHistory.classList.remove('hidden');
-                btnSend.className = 'w-1/2 py-2.5 rounded-lg font-bold text-sm text-gray-400 hover:text-white transition';
-                btnHistory.className = 'w-1/2 py-2.5 rounded-lg font-bold text-sm bg-green-500 text-black transition';
-            }
-        }
-
-        // Отправка сигнала
-       let currentSignalType = 'single';
-
-        function setSignalType(type) {
-            currentSignalType = type;
-            const btnS = document.getElementById('btnTypeSingle');
-            const btnE = document.getElementById('btnTypeExpress');
-            const formS = document.getElementById('formSingle');
-            const formE = document.getElementById('formExpress');
-
-            if(type === 'single') {
-                btnS.className = 'w-1/2 py-1.5 rounded bg-blue-500 text-white font-bold text-sm';
-                btnE.className = 'w-1/2 py-1.5 rounded bg-gray-700 text-gray-400 font-bold text-sm';
-                formS.classList.remove('hidden');
-                formE.classList.add('hidden');
-            } else {
-                btnE.className = 'w-1/2 py-1.5 rounded bg-purple-500 text-white font-bold text-sm';
-                btnS.className = 'w-1/2 py-1.5 rounded bg-gray-700 text-gray-400 font-bold text-sm';
-                formE.classList.remove('hidden');
-                formS.classList.add('hidden');
-                if(document.getElementById('expressEvents').children.length === 0) addExpressEvent();
-            }
-        }
-
-        function addExpressEvent() {
-            const container = document.getElementById('expressEvents');
-            const div = document.createElement('div');
-            div.className = 'flex flex-col gap-2 p-2 bg-gray-800 rounded border border-gray-700 express-item';
-            div.innerHTML = `
-                <input type="text" placeholder="Матч" class="exp-match w-full bg-gray-700 rounded p-2 text-sm outline-none">
-                <div class="flex gap-2">
-                    <input type="text" placeholder="Исход" class="exp-bet w-1/2 bg-gray-700 rounded p-2 text-sm outline-none">
-                    <input type="text" placeholder="КФ" class="exp-odds w-1/2 bg-gray-700 rounded p-2 text-sm outline-none">
-                </div>
-            `;
-            container.appendChild(div);
-        }
-
-        // Отправка сигнала
-        document.getElementById('sendBtn').onclick = () => {
-            const amount = document.getElementById('amount').value;
-            if(!amount) return alert("Укажи сумму ставки!");
-
-            let signalData = { type: currentSignalType, amount: amount };
-
-            if(currentSignalType === 'single') {
-                signalData.match = document.getElementById('match').value;
-                signalData.bet = document.getElementById('bet').value;
-                signalData.odds = document.getElementById('odds').value;
-                if(!signalData.match || !signalData.bet || !signalData.odds) return alert("Заполни все поля ординара!");
-            } else {
-                signalData.odds = document.getElementById('totalOdds').value;
-                if(!signalData.odds) return alert("Укажи итоговый коэффициент!");
+        <!-- ВКЛАДКА 2: РАДАР МАТЧЕЙ -->
+        <div id="sectionRadar" class="hidden space-y-6">
+            <!-- Форма добавления матча на радар -->
+            <div class="bg-gray-800 rounded-2xl p-6 border border-gray-700/60 shadow-xl">
+                <h2 class="text-lg font-bold text-white mb-4">🎯 Добавить матч на Радар (Матч-центр)</h2>
                 
-                const items = document.querySelectorAll('.express-item');
-                signalData.events = [];
-                items.forEach(item => {
-                    signalData.events.push({
-                        match: item.querySelector('.exp-match').value,
-                        bet: item.querySelector('.exp-bet').value,
-                        odds: item.querySelector('.exp-odds').value
-                    });
-                });
-            }
-
-            socket.emit('send_signal', signalData);
-            
-            // Очистка полей после отправки
-            document.getElementById('amount').value = '';
-            if(currentSignalType === 'single') {
-                document.getElementById('match').value = '';
-                document.getElementById('bet').value = '';
-                document.getElementById('odds').value = '';
-            } else {
-                document.getElementById('totalOdds').value = '';
-                document.getElementById('expressEvents').innerHTML = '';
-                addExpressEvent();
-            }
-
-            switchTab('history');
-        };
-
-        // Изменение статуса сигнала
-        function setStatus(id, status) {
-            socket.emit('update_status', { id, status });
-        }
-
-        // Удаление сигнала
-        function deleteSignal(id) {
-            if(confirm('Точно удалить этот сигнал из истории у всех подписчиков?')) {
-                socket.emit('delete_signal', id);
-            }
-        }
-
-        function getStatusLabel(status) {
-            switch(status) {
-                case 'win': return '<span class="text-green-400 font-bold text-xs">✅ Выигрыш</span>';
-                case 'loss': return '<span class="text-red-400 font-bold text-xs">❌ Проигрыш</span>';
-                case 'refund': return '<span class="text-blue-400 font-bold text-xs">🔄 Возврат</span>';
-                default: return '<span class="text-yellow-400 font-bold text-xs">⏳ В игре</span>';
-            }
-        }
-
-        // Отрисовка истории в админке
-        socket.on('history_update', (history) => {
-            document.getElementById('adminHistoryCount').innerText = history.length;
-            const list = document.getElementById('adminHistoryList');
-
-            if (history.length === 0) {
-                list.innerHTML = '<div class="bg-gray-800 rounded-xl p-6 text-center text-gray-400 border border-gray-700">История сигналов пуста</div>';
-                return;
-            }
-
-            list.innerHTML = history.map(item => `
-                <div class="bg-gray-800 rounded-xl p-4 border border-gray-700 shadow">
-                    <div class="flex justify-between items-start">
-                        <div>
-                            <span class="text-xs text-gray-400">${item.time}</span>
-                            <h3 class="font-bold text-base text-white">${item.match}</h3>
-                            <p class="text-sm text-gray-300 mt-1">Ставка: <b class="text-white">${item.bet}</b> | КФ: <b class="text-green-400">${item.odds}</b> | Сумма: <b class="text-yellow-300">${item.amount}</b></p>
-                        </div>
-                        <div class="flex flex-col items-end gap-2">
-                            ${getStatusLabel(item.status)}
-                            <button onclick="deleteSignal('${item.id}')" class="text-xs text-gray-500 hover:text-red-400">🗑 Удалить</button>
-                        </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-400 uppercase tracking-wider mb-1">Лига</label>
+                        <select id="radLeague" class="w-full bg-gray-900 border border-gray-700 rounded-xl px-4 py-2.5 text-white focus:border-emerald-500 outline-none">
+                            <option value="⚽ АПЛ">⚽ АПЛ (Англия)</option>
+                            <option value="⚽ Ла Лига">⚽ Ла Лига (Испания)</option>
+                            <option value="⚽ Серия А">⚽ Серия А (Италия)</option>
+                            <option value="⚽ Бундеслига">⚽ Бундеслига (Германия)</option>
+                            <option value="⚽ Лига 1">⚽ Лига 1 (Франция)</option>
+                            <option value="⚽ РПЛ">⚽ РПЛ (Россия)</option>
+                            <option value="🏒 КХЛ">🏒 КХЛ (Хоккей)</option>
+                            <option value="⚽ Лига Чемпионов">⚽ Лига Чемпионов</option>
+                            <option value="⚽ Греция">⚽ Суперлига Греции</option>
+                        </select>
                     </div>
-
-                    <!-- Кнопки управления результатом -->
-                    <div class="grid grid-cols-4 gap-2 mt-4 pt-3 border-t border-gray-700">
-                        <button onclick="setStatus('${item.id}', 'win')" class="bg-green-600/20 hover:bg-green-600/40 text-green-300 border border-green-500/30 py-1.5 rounded-lg text-xs font-semibold transition">✅ Плюс</button>
-                        <button onclick="setStatus('${item.id}', 'loss')" class="bg-red-600/20 hover:bg-red-600/40 text-red-300 border border-red-500/30 py-1.5 rounded-lg text-xs font-semibold transition">❌ Минус</button>
-                        <button onclick="setStatus('${item.id}', 'refund')" class="bg-blue-600/20 hover:bg-blue-600/40 text-blue-300 border border-blue-500/30 py-1.5 rounded-lg text-xs font-semibold transition">🔄 Возврат</button>
-                        <button onclick="setStatus('${item.id}', 'pending')" class="bg-yellow-600/20 hover:bg-yellow-600/40 text-yellow-300 border border-yellow-500/30 py-1.5 rounded-lg text-xs font-semibold transition">⏳ В игре</button>
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-400 uppercase tracking-wider mb-1">Статус / Метка</label>
+                        <select id="radStatus" class="w-full bg-gray-900 border border-gray-700 rounded-xl px-4 py-2.5 text-white focus:border-emerald-500 outline-none">
+                            <option value="👀 На радаре">👀 На радаре</option>
+                            <option value="🔥 Возможен сигнал">🔥 Возможен сигнал</option>
+                            <option value="⚡ Ждем составы">⚡ Ждем составы</option>
+                        </select>
                     </div>
-                </div>
-            `).join('');
-        });
-    </script>
-</body>
-</html>
+                    <div class="md:col-span-2">
+                        <label class="block text-xs font-semibold text-gray-400 uppercase tracking-wider mb-1">Команды (например: С
