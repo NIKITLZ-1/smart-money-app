@@ -28,9 +28,77 @@ const BIN_ID = '6ad3abcaffd5d1605373fc9c';
 const MASTER_KEY = '$2a$10$W4IcAYWUgRSWshJcI/P2n.favya0zi28amoU4n.K4Rhrq4az8yXMW';
 const BIN_URL = `https://api.jsonbin.io/v3/b/${BIN_ID}`;
 
-// Массивы для истории сигналов и матчей Радара
+// Хранилища: текущие сигналы, архив прошлых месяцев и матчи Радара
 let signalsHistory = [];
+let monthlyArchive = {};
 let radarMatches = [];
+
+// Получаем текущий месяц и год по Москве
+function getMoscowNow() {
+  const mskStr = new Date().toLocaleString('en-US', { timeZone: 'Europe/Moscow' });
+  const d = new Date(mskStr);
+  return { year: d.getFullYear(), month: d.getMonth() }; // month: 0-11
+}
+
+// Парсим месяц и год из строки времени сигнала
+function parseSignalMonthYear(timeStr, fallbackYear) {
+  const str = String(timeStr || '');
+  const full = str.match(/(\d{1,2})\.(\d{1,2})\.(\d{4})/);
+  if (full) {
+    return { month: parseInt(full[2], 10) - 1, year: parseInt(full[3], 10) };
+  }
+  const short = str.match(/(\d{1,2})\.(\d{1,2})/);
+  if (short) {
+    return { month: parseInt(short[2], 10) - 1, year: fallbackYear };
+  }
+  return getMoscowNow();
+}
+
+// Автоматическая архивация завершенных ставок за прошлые месяцы
+function archivePastMonths() {
+  const now = getMoscowNow();
+  const keptSignals = [];
+  let archivedCount = 0;
+
+  for (const item of signalsHistory) {
+    const { year, month } = parseSignalMonthYear(item.time, now.year);
+    const isPastMonth = year < now.year || (year === now.year && month < now.month);
+
+    // Если ставка из прошлого месяца и уже рассчитана — переносим в архив
+    if (isPastMonth && item.status !== 'pending') {
+      const key = `${year}-${String(month + 1).padStart(2, '0')}`;
+      if (!monthlyArchive[key]) {
+        monthlyArchive[key] = { profit: 0, staked: 0, wins: 0, losses: 0, refunds: 0 };
+      }
+
+      const amt = parseFloat(String(item.amount).replace(/[^\d.-]/g, ''));
+      const kf = parseFloat(String(item.odds).replace(',', '.'));
+
+      if (!isNaN(amt) && !isNaN(kf)) {
+        monthlyArchive[key].staked += amt;
+        if (item.status === 'win') {
+          monthlyArchive[key].profit += (amt * kf) - amt;
+          monthlyArchive[key].wins += 1;
+        } else if (item.status === 'loss') {
+          monthlyArchive[key].profit -= amt;
+          monthlyArchive[key].losses += 1;
+        } else if (item.status === 'refund') {
+          monthlyArchive[key].refunds += 1;
+        }
+      }
+      archivedCount++;
+    } else {
+      keptSignals.push(item);
+    }
+  }
+
+  if (archivedCount > 0) {
+    signalsHistory = keptSignals;
+    console.log(`📦 В архив прошлых месяцев перенесено ставок: ${archivedCount}`);
+    return true;
+  }
+  return false;
+}
 
 // 1. Загрузка данных из облака при старте сервера
 async function loadData() {
@@ -41,8 +109,15 @@ async function loadData() {
     if (response.ok) {
       const data = await response.json();
       signalsHistory = data.record.history || [];
+      monthlyArchive = data.record.monthlyArchive || {};
       radarMatches = data.record.radarMatches || [];
-      console.log(`✅ Загружено из облака! Сигналов: ${signalsHistory.length}, Радар: ${radarMatches.length}`);
+
+      // Сразу переносим прошлые месяцы в архив, если они есть
+      const changed = archivePastMonths();
+      if (changed) {
+        await saveData();
+      }
+      console.log(`✅ Загружено! Текущих сигналов: ${signalsHistory.length}, Архив месяцев: ${Object.keys(monthlyArchive).length}`);
     }
   } catch (err) {
     console.error('Ошибка при загрузке данных:', err);
@@ -60,6 +135,7 @@ async function saveData() {
       },
       body: JSON.stringify({
         history: signalsHistory,
+        monthlyArchive: monthlyArchive,
         radarMatches: radarMatches
       })
     });
@@ -69,7 +145,6 @@ async function saveData() {
   }
 }
 
-// Загружаем данные сразу при включении сервера
 loadData();
 
 io.on('connection', (socket) => {
@@ -77,6 +152,7 @@ io.on('connection', (socket) => {
 
   // Отправляем актуальные данные новому пользователю
   socket.emit('history_update', signalsHistory);
+  socket.emit('archive_update', monthlyArchive);
   socket.emit('radar_update', radarMatches);
 
   // --- СИГНАЛЫ (ОРДИНАРЫ И ЭКСПРЕССЫ) ---
@@ -101,10 +177,11 @@ io.on('connection', (socket) => {
     };
 
     signalsHistory.unshift(newSignal);
-    if (signalsHistory.length > 100) signalsHistory.pop();
+    archivePastMonths();
 
     io.emit('new_signal', newSignal);
     io.emit('history_update', signalsHistory);
+    io.emit('archive_update', monthlyArchive);
     await saveData();
   });
 
@@ -112,7 +189,9 @@ io.on('connection', (socket) => {
     const signal = signalsHistory.find(s => String(s.id) === String(id));
     if (signal) {
       signal.status = status;
+      archivePastMonths();
       io.emit('history_update', signalsHistory);
+      io.emit('archive_update', monthlyArchive);
       await saveData();
     }
   });
