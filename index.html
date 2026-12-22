@@ -92,7 +92,7 @@
         <!-- Переключатель месяцев -->
         <div class="flex items-center justify-center gap-3">
             <button onclick="changeMonth(-1)" class="w-9 h-9 rounded-full glass-card border border-slate-700/70 flex items-center justify-center text-slate-300 active:scale-95 transition">‹</button>
-            <div id="currentMonthLabel" class="min-w-[140px] text-center text-sm font-bold text-white tracking-wide">Ноябрь 2026</div>
+            <div id="currentMonthLabel" class="min-w-[140px] text-center text-sm font-bold text-white tracking-wide">Декабрь 2026</div>
             <button onclick="changeMonth(1)" id="nextMonthBtn" class="w-9 h-9 rounded-full glass-card border border-slate-700/70 flex items-center justify-center text-slate-300 active:scale-95 transition">›</button>
         </div>
 
@@ -181,6 +181,7 @@
 
         const socket = io();
         let allHistory = [];
+        let monthlyArchive = {};
         let historySubTab = 'active';
         let currentVideoFile = '';
 
@@ -439,7 +440,7 @@
             renderHistory();
         }
 
-        // --- ПАРСИНГ ДАТ И РАСЧЕТ СТАТИСТИКИ ---
+        // --- ПАРСИНГ ДАТ И РАСЧЕТ СТАТИСТИКИ (С УЧЕТОМ АРХИВА) ---
         function getItemMonthYear(item) {
             const str = String(item.time || '');
             const matchFull = str.match(/(\d{1,2})\.(\d{1,2})\.(\d{4})/);
@@ -453,11 +454,21 @@
             return { month: now.getMonth(), year: now.getFullYear() };
         }
 
-        function computePeriodStats(items) {
-            let profit = 0, staked = 0, wins = 0, losses = 0, refunds = 0;
+        function computeMonthStats(year, month) {
+            const key = `${year}-${String(month + 1).padStart(2, '0')}`;
+            const arch = monthlyArchive[key];
 
-            items.forEach(item => {
+            let profit = arch ? (arch.profit || 0) : 0;
+            let staked = arch ? (arch.staked || 0) : 0;
+            let wins = arch ? (arch.wins || 0) : 0;
+            let losses = arch ? (arch.losses || 0) : 0;
+            let refunds = arch ? (arch.refunds || 0) : 0;
+
+            allHistory.forEach(item => {
                 if (item.status === 'pending') return;
+                const d = getItemMonthYear(item);
+                if (d.year !== year || d.month !== month) return;
+
                 const amt = parseFloat(String(item.amount).replace(/[^\d.-]/g, ''));
                 const kf = parseFloat(String(item.odds).replace(',', '.'));
                 if (isNaN(amt) || isNaN(kf)) return;
@@ -524,12 +535,7 @@
         function renderStats() {
             document.getElementById('currentMonthLabel').innerText = `${MONTH_NAMES[selectedMonth]} ${selectedYear}`;
 
-            const monthItems = allHistory.filter(item => {
-                const d = getItemMonthYear(item);
-                return d.month === selectedMonth && d.year === selectedYear;
-            });
-
-            const st = computePeriodStats(monthItems);
+            const st = computeMonthStats(selectedYear, selectedMonth);
 
             const valEl = document.getElementById('profitValue');
             const roiEl = document.getElementById('roiBadge');
@@ -578,11 +584,7 @@
                 let y = now.getFullYear();
                 if (m < 0) { m += 12; y--; }
 
-                const items = allHistory.filter(item => {
-                    const d = getItemMonthYear(item);
-                    return d.month === m && d.year === y;
-                });
-                const ms = computePeriodStats(items);
+                const ms = computeMonthStats(y, m);
                 const profitColor = ms.profit > 0 ? 'text-emerald-400' : (ms.profit < 0 ? 'text-rose-400' : 'text-slate-400');
 
                 rowsHtml += `
@@ -632,7 +634,7 @@
                 list.innerHTML = `
                     <div class="glass-card rounded-2xl p-8 text-center border border-slate-800">
                         <div class="text-3xl mb-2">${historySubTab === 'active' ? '🎯' : '📭'}</div>
-                        <p class="text-slate-400 text-sm">${historySubTab === 'active' ? 'Активных сигналов сейчас нет.' : 'Завершенных сигналов пока нет.'}</p>
+                        <p class="text-slate-400 text-sm">${historySubTab === 'active' ? 'Активных сигналов сейчас нет.' : 'Завершенных сигналов за этот месяц пока нет.'}</p>
                     </div>`;
                 return;
             }
@@ -805,6 +807,11 @@
         socket.on('history_update', (history) => {
             allHistory = history || [];
             renderHistory();
+            renderStats();
+        });
+
+        socket.on('archive_update', (archive) => {
+            monthlyArchive = archive || {};
             renderStats();
         });
 
