@@ -28,19 +28,97 @@ const BIN_ID = '6ad3abcaffd5d1605373fc9c';
 const MASTER_KEY = '$2a$10$W4IcAYWUgRSWshJcI/P2n.favya0zi28amoU4n.K4Rhrq4az8yXMW';
 const BIN_URL = `https://api.jsonbin.io/v3/b/${BIN_ID}`;
 
-// Хранилища: текущие сигналы, архив прошлых месяцев и матчи Радара
+// Хранилища
 let signalsHistory = [];
 let monthlyArchive = {};
 let radarMatches = [];
+let sportsNews = [];
 
-// Получаем текущий месяц и год по Москве
+// --- АВТО-ПАРСЕР НОВОСТЕЙ (ФУТБОЛ + КХЛ) ---
+function decodeXmlEntities(str) {
+  return String(str || '')
+    .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')
+    .replace(/&quot;/g, '"')
+    .replace(/&laquo;/g, '«')
+    .replace(/&raquo;/g, '»')
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&#39;/g, "'")
+    .replace(/<[^>]+>/g, '')
+    .trim();
+}
+
+function parseRssItems(xml, category) {
+  const items = [];
+  const itemRegex = /<item>([\s\S]*?)<\/item>/gi;
+  let match;
+
+  while ((match = itemRegex.exec(xml)) !== null && items.length < 10) {
+    const block = match[1];
+    const titleMatch = block.match(/<title>([\s\S]*?)<\/title>/i);
+    const linkMatch = block.match(/<link>([\s\S]*?)<\/link>/i);
+    const dateMatch = block.match(/<pubDate>([\s\S]*?)<\/pubDate>/i);
+
+    if (titleMatch && linkMatch) {
+      const pubDate = dateMatch ? new Date(dateMatch[1].trim()) : new Date();
+      const timeStr = isNaN(pubDate.getTime())
+        ? ''
+        : pubDate.toLocaleTimeString('ru-RU', {
+            timeZone: 'Europe/Moscow',
+            hour: '2-digit',
+            minute: '2-digit'
+          });
+
+      items.push({
+        title: decodeXmlEntities(titleMatch[1]),
+        link: decodeXmlEntities(linkMatch[1]),
+        category,
+        time: timeStr,
+        timestamp: isNaN(pubDate.getTime()) ? Date.now() : pubDate.getTime()
+      });
+    }
+  }
+  return items;
+}
+
+async function fetchSportsNews() {
+  const feeds = [
+    { url: 'https://www.championat.com/rss/news/football/', category: 'Футбол' },
+    { url: 'https://www.championat.com/rss/news/hockey/', category: 'КХЛ' }
+  ];
+
+  let collected = [];
+
+  for (const feed of feeds) {
+    try {
+      const res = await fetch(feed.url, {
+        headers: { 'User-Agent': 'Mozilla/5.0 (compatible; SmartMoneyBot/1.0)' }
+      });
+      if (res.ok) {
+        const xml = await res.text();
+        collected = collected.concat(parseRssItems(xml, feed.category));
+      }
+    } catch (err) {
+      console.error(`Ошибка загрузки новостей (${feed.category}):`, err.message);
+    }
+  }
+
+  if (collected.length > 0) {
+    collected.sort((a, b) => b.timestamp - a.timestamp);
+    sportsNews = collected.slice(0, 16);
+    io.emit('news_update', sportsNews);
+    console.log(`📰 Новости обновлены: ${sportsNews.length} шт.`);
+  }
+}
+
+// --- РАБОТА С ДАТАМИ И АРХИВОМ МЕСЯЦЕВ ---
 function getMoscowNow() {
   const mskStr = new Date().toLocaleString('en-US', { timeZone: 'Europe/Moscow' });
   const d = new Date(mskStr);
-  return { year: d.getFullYear(), month: d.getMonth() }; // month: 0-11
+  return { year: d.getFullYear(), month: d.getMonth() };
 }
 
-// Парсим месяц и год из строки времени сигнала
 function parseSignalMonthYear(timeStr, fallbackYear) {
   const str = String(timeStr || '');
   const full = str.match(/(\d{1,2})\.(\d{1,2})\.(\d{4})/);
@@ -54,7 +132,6 @@ function parseSignalMonthYear(timeStr, fallbackYear) {
   return getMoscowNow();
 }
 
-// Автоматическая архивация завершенных ставок за прошлые месяцы
 function archivePastMonths() {
   const now = getMoscowNow();
   const keptSignals = [];
@@ -64,7 +141,6 @@ function archivePastMonths() {
     const { year, month } = parseSignalMonthYear(item.time, now.year);
     const isPastMonth = year < now.year || (year === now.year && month < now.month);
 
-    // Если ставка из прошлого месяца и уже рассчитана — переносим в архив
     if (isPastMonth && item.status !== 'pending') {
       const key = `${year}-${String(month + 1).padStart(2, '0')}`;
       if (!monthlyArchive[key]) {
@@ -94,13 +170,13 @@ function archivePastMonths() {
 
   if (archivedCount > 0) {
     signalsHistory = keptSignals;
-    console.log(`📦 В архив прошлых месяцев перенесено ставок: ${archivedCount}`);
+    console.log(`📦 В архив перенесено ставок: ${archivedCount}`);
     return true;
   }
   return false;
 }
 
-// 1. Загрузка данных из облака при старте сервера
+// --- JSONBIN ---
 async function loadData() {
   try {
     const response = await fetch(BIN_URL, {
@@ -112,7 +188,6 @@ async function loadData() {
       monthlyArchive = data.record.monthlyArchive || {};
       radarMatches = data.record.radarMatches || [];
 
-      // Сразу переносим прошлые месяцы в архив, если они есть
       const changed = archivePastMonths();
       if (changed) {
         await saveData();
@@ -124,7 +199,6 @@ async function loadData() {
   }
 }
 
-// 2. Сохранение всех изменений в облако
 async function saveData() {
   try {
     await fetch(BIN_URL, {
@@ -145,17 +219,20 @@ async function saveData() {
   }
 }
 
+// Стартовая загрузка данных и новостей + автообновление новостей каждые 15 минут
 loadData();
+fetchSportsNews();
+setInterval(fetchSportsNews, 15 * 60 * 1000);
 
 io.on('connection', (socket) => {
   console.log('Подключен клиент:', socket.id);
 
-  // Отправляем актуальные данные новому пользователю
   socket.emit('history_update', signalsHistory);
   socket.emit('archive_update', monthlyArchive);
   socket.emit('radar_update', radarMatches);
+  socket.emit('news_update', sportsNews);
 
-  // --- СИГНАЛЫ (ОРДИНАРЫ И ЭКСПРЕССЫ) ---
+  // --- СИГНАЛЫ ---
   socket.on('send_signal', async (signalData) => {
     const newSignal = {
       id: Date.now().toString(),
@@ -202,7 +279,7 @@ io.on('connection', (socket) => {
     await saveData();
   });
 
-  // --- МАТЧ-ЦЕНТР (РАДАР + ГОЛОСОВАНИЕ) ---
+  // --- РАДАР (оставлено для совместимости с админкой) ---
   socket.on('add_radar_match', async (data) => {
     const newMatch = {
       id: Date.now(),
@@ -211,14 +288,9 @@ io.on('connection', (socket) => {
       match: data.match || '',
       time: data.time || '20:00',
       status: data.status || 'radar',
-      odds: {
-        p1: data.p1 || '-',
-        x: data.x || '-',
-        p2: data.p2 || '-'
-      },
+      odds: { p1: data.p1 || '-', x: data.x || '-', p2: data.p2 || '-' },
       votes: { p1: 0, x: 0, p2: 0 }
     };
-
     radarMatches.unshift(newMatch);
     io.emit('radar_update', radarMatches);
     await saveData();
@@ -233,14 +305,8 @@ io.on('connection', (socket) => {
   socket.on('vote_radar', async ({ id, choice, prevChoice }) => {
     const item = radarMatches.find(m => m.id === id);
     if (!item) return;
-
-    if (prevChoice && item.votes[prevChoice] > 0) {
-      item.votes[prevChoice]--;
-    }
-    if (item.votes[choice] !== undefined) {
-      item.votes[choice]++;
-    }
-
+    if (prevChoice && item.votes[prevChoice] > 0) item.votes[prevChoice]--;
+    if (item.votes[choice] !== undefined) item.votes[choice]++;
     io.emit('radar_update', radarMatches);
     await saveData();
   });
