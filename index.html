@@ -60,21 +60,80 @@
     <!-- Шапка -->
     <div class="text-center mt-1 mb-5">
         <h1 class="text-xl font-extrabold tracking-wide text-white">Smart <span class="text-emerald-400">Money</span></h1>
-        <p id="headerSubtitle" class="text-[11px] text-slate-400 tracking-wider uppercase mt-0.5">Матч-центр</p>
+        <p id="headerSubtitle" class="text-[11px] text-slate-400 tracking-wider uppercase mt-0.5">Пульс канала</p>
     </div>
 
-    <!-- ВКЛАДКА 1: МАТЧ-ЦЕНТР (РАДАР + ГОЛОСОВАНИЕ) -->
-    <div id="tabMatchCenter" class="space-y-4">
-        <!-- Фильтры по лигам -->
-        <div id="radarFilters" class="flex gap-2 overflow-x-auto pb-1 no-scrollbar"></div>
+    <!-- ВКЛАДКА 1: ПУЛЬС + МОЙ МАСШТАБ + ЛЕНТА НОВОСТЕЙ -->
+    <div id="tabPulse" class="space-y-4">
 
-        <!-- Список матчей Радара -->
-        <div id="radarList" class="space-y-3"></div>
+        <!-- 1. ПУЛЬС КАНАЛА (Серия + Винрейт месяца) -->
+        <div class="grid grid-cols-2 gap-2.5">
+            <div class="glass-card rounded-2xl p-3.5 border border-slate-700/60">
+                <div class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Текущая серия</div>
+                <div id="pulseStreak" class="text-base font-extrabold text-white mt-1">⚖️ Ждем расчет</div>
+            </div>
+            <div class="glass-card rounded-2xl p-3.5 border border-slate-700/60">
+                <div class="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">Проход за месяц</div>
+                <div id="pulseWinrate" class="text-base font-extrabold text-emerald-400 mt-1">0%</div>
+            </div>
+        </div>
+
+        <!-- 2. ЗАКРЕП: СЕЙЧАС В ИГРЕ -->
+        <div id="pulseActiveWrap"></div>
+
+        <!-- 3. МОЙ МАСШТАБ (АВТО-ИНТЕРПОЛЯЦИЯ ОТ БАЗЫ 4 000 ₽) -->
+        <div class="glass-card rounded-2xl p-4 border border-emerald-500/30 shadow-lg space-y-3">
+            <div class="flex justify-between items-center">
+                <div>
+                    <h2 class="text-xs font-bold uppercase tracking-wider text-emerald-400">⚖️ Мой масштаб ставок</h2>
+                    <p class="text-[11px] text-slate-400 mt-0.5">Цель на макс. выход (база канала: 4 000 ₽)</p>
+                </div>
+                <span id="scaleMultiplierBadge" class="px-2.5 py-1 rounded-full text-xs font-extrabold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">×1.0</span>
+            </div>
+
+            <!-- Быстрые пресеты -->
+            <div class="grid grid-cols-5 gap-1.5" id="scalePresets">
+                <button onclick="setScaleBase(1000)" data-val="1000" class="scale-preset py-1.5 rounded-xl text-xs font-bold border transition">1к</button>
+                <button onclick="setScaleBase(2000)" data-val="2000" class="scale-preset py-1.5 rounded-xl text-xs font-bold border transition">2к</button>
+                <button onclick="setScaleBase(4000)" data-val="4000" class="scale-preset py-1.5 rounded-xl text-xs font-bold border transition">4к</button>
+                <button onclick="setScaleBase(10000)" data-val="10000" class="scale-preset py-1.5 rounded-xl text-xs font-bold border transition">10к</button>
+                <button onclick="setScaleBase(20000)" data-val="20000" class="scale-preset py-1.5 rounded-xl text-xs font-bold border transition">20к</button>
+            </div>
+
+            <!-- Поле для своей суммы -->
+            <div class="flex items-center gap-2 bg-slate-950/60 rounded-xl px-3 py-2 border border-slate-800">
+                <span class="text-xs text-slate-400 whitespace-nowrap">Своя цель:</span>
+                <input
+                    id="customScaleInput"
+                    type="number"
+                    inputmode="numeric"
+                    min="100"
+                    step="100"
+                    placeholder="4000"
+                    oninput="onCustomScaleInput(this.value)"
+                    class="w-full bg-transparent text-right text-sm font-bold text-white outline-none"
+                >
+                <span class="text-xs font-bold text-slate-400">₽</span>
+            </div>
+        </div>
+
+        <!-- 4. АВТО-ЛЕНТА НОВОСТЕЙ (ФУТБОЛ + КХЛ) -->
+        <div class="space-y-3 pt-1">
+            <div class="flex items-center justify-between">
+                <h2 class="text-xs font-bold uppercase tracking-wider text-slate-300">📰 Лента спорта</h2>
+                <div class="flex gap-1.5">
+                    <button onclick="setNewsCategory('Все')" id="newsFilterAll" class="px-2.5 py-1 rounded-full text-[11px] font-bold border bg-emerald-500 text-slate-950 border-emerald-400 transition">Все</button>
+                    <button onclick="setNewsCategory('Футбол')" id="newsFilterFootball" class="px-2.5 py-1 rounded-full text-[11px] font-bold border glass-card text-slate-300 border-slate-700/70 transition">⚽ Футбол</button>
+                    <button onclick="setNewsCategory('КХЛ')" id="newsFilterKhl" class="px-2.5 py-1 rounded-full text-[11px] font-bold border glass-card text-slate-300 border-slate-700/70 transition">🏒 КХЛ</button>
+                </div>
+            </div>
+
+            <div id="newsList" class="space-y-2.5"></div>
+        </div>
     </div>
 
     <!-- ВКЛАДКА 2: ИСТОРИЯ СИГНАЛОВ -->
     <div id="tabHistory" class="hidden space-y-4">
-        <!-- Подвкладки: В игре / Завершенные -->
         <div class="glass-card p-1 rounded-xl border border-slate-700/60 flex">
             <button onclick="switchHistorySubTab('active')" id="subBtnActive" class="w-1/2 py-2 rounded-lg text-xs font-bold bg-emerald-500 text-slate-950 transition shadow">
                 В игре (<span id="countActive">0</span>)
@@ -89,14 +148,12 @@
 
     <!-- ВКЛАДКА 3: СТАТИСТИКА -->
     <div id="tabStats" class="hidden space-y-5">
-        <!-- Переключатель месяцев -->
         <div class="flex items-center justify-center gap-3">
             <button onclick="changeMonth(-1)" class="w-9 h-9 rounded-full glass-card border border-slate-700/70 flex items-center justify-center text-slate-300 active:scale-95 transition">‹</button>
             <div id="currentMonthLabel" class="min-w-[140px] text-center text-sm font-bold text-white tracking-wide">Декабрь 2026</div>
             <button onclick="changeMonth(1)" id="nextMonthBtn" class="w-9 h-9 rounded-full glass-card border border-slate-700/70 flex items-center justify-center text-slate-300 active:scale-95 transition">›</button>
         </div>
 
-        <!-- Видео-круг + стеклянная плашка профита -->
         <div class="flex flex-col items-center">
             <div id="profitBubble" class="w-40 h-40 rounded-full overflow-hidden flex items-center justify-center bg-slate-800 border-4 border-slate-600 transition-colors duration-500 relative z-10" style="animation: breatheZero 3s infinite ease-in-out;">
                 <video id="profitVideo" autoplay loop muted playsinline class="w-full h-full object-cover hidden"></video>
@@ -106,7 +163,6 @@
                 </div>
             </div>
 
-            <!-- Стеклянная карточка профита и ROI -->
             <div id="profitCard" class="-mt-5 w-full glass-card rounded-2xl pt-7 pb-4 px-5 border border-slate-700/70 shadow-2xl text-center transition-colors duration-500">
                 <div class="text-[10px] uppercase tracking-widest text-slate-400 font-semibold">Чистый профит</div>
                 <div id="profitValue" class="text-3xl font-black text-white mt-0.5 tracking-tight">0 ₽</div>
@@ -116,7 +172,6 @@
             </div>
         </div>
 
-        <!-- Полоса соотношения + 3 карточки исходов -->
         <div class="space-y-3">
             <div class="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden flex border border-slate-700/50">
                 <div id="barWin" class="bg-emerald-500 h-full transition-all duration-500" style="width: 0%"></div>
@@ -140,7 +195,6 @@
             </div>
         </div>
 
-        <!-- Сводная таблица верификатора (последние 4 месяца) -->
         <div class="glass-card rounded-2xl border border-slate-700/60 overflow-hidden">
             <div class="px-4 py-3 border-b border-slate-800 flex justify-between items-center">
                 <h3 class="text-xs font-bold uppercase tracking-wider text-slate-300">Результаты за 4 месяца</h3>
@@ -161,9 +215,9 @@
 
     <!-- Нижняя панель навигации -->
     <div class="fixed bottom-0 left-0 right-0 bg-slate-950/90 backdrop-blur-lg border-t border-slate-800/80 flex justify-around p-2 z-40">
-        <button onclick="switchTab('match')" id="btnMatch" class="flex flex-col items-center text-emerald-400 w-1/3 py-1 transition">
-            <span class="text-xl">⚽</span>
-            <span class="text-[10px] mt-1 font-semibold">Матч-центр</span>
+        <button onclick="switchTab('pulse')" id="btnPulse" class="flex flex-col items-center text-emerald-400 w-1/3 py-1 transition">
+            <span class="text-xl">⚡</span>
+            <span class="text-[10px] mt-1 font-semibold">Пульс</span>
         </button>
         <button onclick="switchTab('history')" id="btnHistory" class="flex flex-col items-center text-slate-500 w-1/3 py-1 transition relative">
             <span class="text-xl">📋</span>
@@ -182,13 +236,18 @@
         const socket = io();
         let allHistory = [];
         let monthlyArchive = {};
+        let sportsNews = [];
+        let selectedNewsCategory = 'Все';
         let historySubTab = 'active';
         let currentVideoFile = '';
 
-        // Текущий выбранный месяц в статистике
+        // База канала = 4 000 ₽ на максимальный выход
+        const CHANNEL_BASE_RETURN = 4000;
+        let userScaleBase = parseFloat(localStorage.getItem('smartMoneyScaleBase')) || CHANNEL_BASE_RETURN;
+
         const now = new Date();
         let selectedYear = now.getFullYear();
-        let selectedMonth = now.getMonth(); // 0-11
+        let selectedMonth = now.getMonth();
 
         const MONTH_NAMES = [
             'Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь',
@@ -199,140 +258,69 @@
         const SOCCER_CDN = 'https://a.espncdn.com/i/teamlogos/soccer/500/';
 
         const TEAM_LOGOS = {
-            // === АПЛ (Англия) ===
-            'арсенал': SOCCER_CDN + '359.png',
-            'астон вилла': SOCCER_CDN + '362.png', 'вилла': SOCCER_CDN + '362.png',
-            'борнмут': SOCCER_CDN + '349.png',
-            'брентфорд': SOCCER_CDN + '337.png',
-            'брайтон': SOCCER_CDN + '331.png',
-            'челси': SOCCER_CDN + '363.png',
-            'кристал пэлас': SOCCER_CDN + '384.png', 'пэлас': SOCCER_CDN + '384.png',
-            'эвертон': SOCCER_CDN + '368.png',
-            'фулхэм': SOCCER_CDN + '370.png',
-            'ипсвич': SOCCER_CDN + '373.png',
-            'лестер': SOCCER_CDN + '375.png',
-            'ливерпуль': SOCCER_CDN + '364.png',
+            'арсенал': SOCCER_CDN + '359.png', 'астон вилла': SOCCER_CDN + '362.png', 'вилла': SOCCER_CDN + '362.png',
+            'борнмут': SOCCER_CDN + '349.png', 'брентфорд': SOCCER_CDN + '337.png', 'брайтон': SOCCER_CDN + '331.png',
+            'челси': SOCCER_CDN + '363.png', 'кристал пэлас': SOCCER_CDN + '384.png', 'пэлас': SOCCER_CDN + '384.png',
+            'эвертон': SOCCER_CDN + '368.png', 'фулхэм': SOCCER_CDN + '370.png', 'ипсвич': SOCCER_CDN + '373.png',
+            'лестер': SOCCER_CDN + '375.png', 'ливерпуль': SOCCER_CDN + '364.png',
             'манчестер сити': SOCCER_CDN + '382.png', 'ман сити': SOCCER_CDN + '382.png', 'мс': SOCCER_CDN + '382.png',
             'манчестер юнайтед': SOCCER_CDN + '360.png', 'ман юнайтед': SOCCER_CDN + '360.png', 'мю': SOCCER_CDN + '360.png',
-            'ньюкасл': SOCCER_CDN + '361.png',
-            'ноттингем форест': SOCCER_CDN + '393.png', 'ноттингем': SOCCER_CDN + '393.png',
-            'саутгемптон': SOCCER_CDN + '376.png',
-            'тоттенхэм': SOCCER_CDN + '367.png', 'шпоры': SOCCER_CDN + '367.png',
-            'вест хэм': SOCCER_CDN + '371.png',
-            'вулверхэмптон': SOCCER_CDN + '380.png', 'вулвз': SOCCER_CDN + '380.png',
+            'ньюкасл': SOCCER_CDN + '361.png', 'ноттингем форест': SOCCER_CDN + '393.png', 'ноттингем': SOCCER_CDN + '393.png',
+            'саутгемптон': SOCCER_CDN + '376.png', 'тоттенхэм': SOCCER_CDN + '367.png', 'шпоры': SOCCER_CDN + '367.png',
+            'вест хэм': SOCCER_CDN + '371.png', 'вулверхэмптон': SOCCER_CDN + '380.png', 'вулвз': SOCCER_CDN + '380.png',
             'лидс': SOCCER_CDN + '357.png', 'бернли': SOCCER_CDN + '379.png', 'сандерленд': SOCCER_CDN + '366.png',
 
-            // === ЛА ЛИГА (Испания) ===
             'реал мадрид': SOCCER_CDN + '86.png', 'реал': SOCCER_CDN + '86.png',
             'барселона': SOCCER_CDN + '83.png', 'барса': SOCCER_CDN + '83.png',
             'атлетико мадрид': SOCCER_CDN + '1068.png', 'атлетико': SOCCER_CDN + '1068.png',
             'атлетик бильбао': SOCCER_CDN + '93.png', 'атлетик': SOCCER_CDN + '93.png', 'бильбао': SOCCER_CDN + '93.png',
             'реал сосьедад': SOCCER_CDN + '89.png', 'сосьедад': SOCCER_CDN + '89.png',
-            'вильярреал': SOCCER_CDN + '102.png',
-            'бетис': SOCCER_CDN + '244.png', 'реал бетис': SOCCER_CDN + '244.png',
-            'севилья': SOCCER_CDN + '243.png',
-            'валенсия': SOCCER_CDN + '94.png',
-            'жирона': SOCCER_CDN + '9812.png',
-            'сельта': SOCCER_CDN + '85.png',
-            'осасуна': SOCCER_CDN + '97.png',
-            'хетафе': SOCCER_CDN + '2922.png',
-            'мальока': SOCCER_CDN + '84.png', 'мальорка': SOCCER_CDN + '84.png',
-            'райо вальекано': SOCCER_CDN + '101.png', 'райо': SOCCER_CDN + '101.png',
-            'эспаньол': SOCCER_CDN + '88.png',
-            'алавес': SOCCER_CDN + '96.png',
-            'лас-пальмас': SOCCER_CDN + '98.png', 'лас пальмас': SOCCER_CDN + '98.png',
-            'леганес': SOCCER_CDN + '17534.png',
-            'вальядолид': SOCCER_CDN + '95.png',
+            'вильярреал': SOCCER_CDN + '102.png', 'бетис': SOCCER_CDN + '244.png', 'реал бетис': SOCCER_CDN + '244.png',
+            'севилья': SOCCER_CDN + '243.png', 'валенсия': SOCCER_CDN + '94.png', 'жирона': SOCCER_CDN + '9812.png',
+            'сельта': SOCCER_CDN + '85.png', 'осасуна': SOCCER_CDN + '97.png', 'хетафе': SOCCER_CDN + '2922.png',
+            'мальорка': SOCCER_CDN + '84.png', 'райо вальекано': SOCCER_CDN + '101.png', 'райо': SOCCER_CDN + '101.png',
+            'эспаньол': SOCCER_CDN + '88.png', 'алавес': SOCCER_CDN + '96.png',
+            'лас-пальмас': SOCCER_CDN + '98.png', 'леганес': SOCCER_CDN + '17534.png', 'вальядолид': SOCCER_CDN + '95.png',
 
-            // === СЕРИЯ А (Италия) ===
-            'интер': SOCCER_CDN + '110.png',
-            'милан': SOCCER_CDN + '103.png',
+            'интер': SOCCER_CDN + '110.png', 'милан': SOCCER_CDN + '103.png',
             'ювентус': SOCCER_CDN + '111.png', 'юве': SOCCER_CDN + '111.png',
-            'наполи': SOCCER_CDN + '114.png',
-            'аталанта': SOCCER_CDN + '105.png',
-            'рома': SOCCER_CDN + '104.png',
-            'лацио': SOCCER_CDN + '112.png',
-            'фиорентина': SOCCER_CDN + '109.png',
-            'болонья': SOCCER_CDN + '107.png',
-            'торино': SOCCER_CDN + '239.png',
-            'удинезе': SOCCER_CDN + '118.png',
-            'дженоа': SOCCER_CDN + '3263.png',
-            'кальяри': SOCCER_CDN + '2925.png',
-            'верона': SOCCER_CDN + '119.png', 'эллас верона': SOCCER_CDN + '119.png',
-            'эмполи': SOCCER_CDN + '2574.png',
-            'лечче': SOCCER_CDN + '113.png',
-            'парма': SOCCER_CDN + '115.png',
-            'комо': SOCCER_CDN + '2572.png',
-            'монца': SOCCER_CDN + '4007.png',
-            'венеция': SOCCER_CDN + '17530.png',
+            'наполи': SOCCER_CDN + '114.png', 'аталанта': SOCCER_CDN + '105.png', 'рома': SOCCER_CDN + '104.png',
+            'лацио': SOCCER_CDN + '112.png', 'фиорентина': SOCCER_CDN + '109.png', 'болонья': SOCCER_CDN + '107.png',
+            'торино': SOCCER_CDN + '239.png', 'удинезе': SOCCER_CDN + '118.png', 'дженоа': SOCCER_CDN + '3263.png',
+            'кальяри': SOCCER_CDN + '2925.png', 'верона': SOCCER_CDN + '119.png', 'эмполи': SOCCER_CDN + '2574.png',
+            'лечче': SOCCER_CDN + '113.png', 'парма': SOCCER_CDN + '115.png', 'комо': SOCCER_CDN + '2572.png',
+            'монца': SOCCER_CDN + '4007.png', 'венеция': SOCCER_CDN + '17530.png',
 
-            // === БУНДЕСЛИГА (Германия) ===
             'бавария': SOCCER_CDN + '132.png',
             'боруссия д': SOCCER_CDN + '124.png', 'боруссия дортмунд': SOCCER_CDN + '124.png', 'дортмунд': SOCCER_CDN + '124.png', 'боруссия': SOCCER_CDN + '124.png',
-            'боруссия м': SOCCER_CDN + '268.png', 'менхенгладбах': SOCCER_CDN + '268.png', 'гладбах': SOCCER_CDN + '268.png',
+            'боруссия м': SOCCER_CDN + '268.png', 'менхенгладбах': SOCCER_CDN + '268.png',
             'байер': SOCCER_CDN + '131.png', 'леверкузен': SOCCER_CDN + '131.png',
             'лейпциг': SOCCER_CDN + '11420.png', 'рб лейпциг': SOCCER_CDN + '11420.png',
             'айнтрахт': SOCCER_CDN + '125.png', 'франкфурт': SOCCER_CDN + '125.png',
-            'штутгарт': SOCCER_CDN + '134.png',
-            'вольфсбург': SOCCER_CDN + '138.png',
-            'фрайбург': SOCCER_CDN + '126.png',
-            'вердер': SOCCER_CDN + '137.png',
-            'хоффенхайм': SOCCER_CDN + '7911.png',
-            'майнц': SOCCER_CDN + '2950.png',
-            'аугсбург': SOCCER_CDN + '3841.png',
-            'унион': SOCCER_CDN + '598.png', 'унион берлин': SOCCER_CDN + '598.png',
-            'бохум': SOCCER_CDN + '121.png',
-            'санкт-паули': SOCCER_CDN + '270.png',
-            'хайденхайм': SOCCER_CDN + '6418.png',
+            'штутгарт': SOCCER_CDN + '134.png', 'вольфсбург': SOCCER_CDN + '138.png', 'фрайбург': SOCCER_CDN + '126.png',
+            'вердер': SOCCER_CDN + '137.png', 'хоффенхайм': SOCCER_CDN + '7911.png', 'майнц': SOCCER_CDN + '2950.png',
+            'аугсбург': SOCCER_CDN + '3841.png', 'унион': SOCCER_CDN + '598.png', 'бохум': SOCCER_CDN + '121.png',
+            'санкт-паули': SOCCER_CDN + '270.png', 'хайденхайм': SOCCER_CDN + '6418.png',
 
-            // === ЛИГА 1 (Франция) ===
             'псж': SOCCER_CDN + '160.png', 'пари сен-жермен': SOCCER_CDN + '160.png',
-            'марсель': SOCCER_CDN + '176.png',
-            'монако': SOCCER_CDN + '174.png',
-            'лион': SOCCER_CDN + '167.png',
-            'лилль': SOCCER_CDN + '166.png',
-            'ницца': SOCCER_CDN + '2502.png',
-            'ланс': SOCCER_CDN + '175.png',
-            'ренн': SOCCER_CDN + '169.png',
-            'брест': SOCCER_CDN + '6997.png',
-            'страсбур': SOCCER_CDN + '180.png', 'страсбург': SOCCER_CDN + '180.png',
-            'реймс': SOCCER_CDN + '3243.png',
-            'тулуза': SOCCER_CDN + '179.png',
-            'нант': SOCCER_CDN + '165.png',
-            'монпелье': SOCCER_CDN + '274.png',
-            'осер': SOCCER_CDN + '172.png',
-            'сент-этьен': SOCCER_CDN + '178.png',
+            'марсель': SOCCER_CDN + '176.png', 'монако': SOCCER_CDN + '174.png', 'лион': SOCCER_CDN + '167.png',
+            'лилль': SOCCER_CDN + '166.png', 'ницца': SOCCER_CDN + '2502.png', 'ланс': SOCCER_CDN + '175.png',
+            'ренн': SOCCER_CDN + '169.png', 'брест': SOCCER_CDN + '6997.png', 'страсбур': SOCCER_CDN + '180.png',
+            'реймс': SOCCER_CDN + '3243.png', 'тулуза': SOCCER_CDN + '179.png', 'нант': SOCCER_CDN + '165.png',
+            'монпелье': SOCCER_CDN + '274.png', 'осер': SOCCER_CDN + '172.png', 'сент-этьен': SOCCER_CDN + '178.png',
 
-            // === РПЛ (Россия) ===
-            'зенит': SOCCER_CDN + '2533.png',
-            'спартак': SOCCER_CDN + '1942.png',
-            'цска': SOCCER_CDN + '1970.png',
-            'локомотив': SOCCER_CDN + '442.png',
-            'динамо москва': SOCCER_CDN + '596.png', 'динамо': SOCCER_CDN + '596.png',
-            'краснодар': SOCCER_CDN + '10524.png',
-            'рубин': SOCCER_CDN + '3001.png',
-            'ростов': SOCCER_CDN + '2999.png',
-            'крылья советов': SOCCER_CDN + '2997.png', 'крылья': SOCCER_CDN + '2997.png',
-            'ахмат': SOCCER_CDN + '3002.png',
+            'зенит': SOCCER_CDN + '2533.png', 'спартак': SOCCER_CDN + '1942.png', 'цска': SOCCER_CDN + '1970.png',
+            'локомотив': SOCCER_CDN + '442.png', 'динамо москва': SOCCER_CDN + '596.png', 'динамо': SOCCER_CDN + '596.png',
+            'краснодар': SOCCER_CDN + '10524.png', 'рубин': SOCCER_CDN + '3001.png', 'ростов': SOCCER_CDN + '2999.png',
+            'крылья советов': SOCCER_CDN + '2997.png', 'крылья': SOCCER_CDN + '2997.png', 'ахмат': SOCCER_CDN + '3002.png',
 
-            // === ГРЕЦИЯ И ДРУГИЕ ТОПЫ ЕВРОПЫ ===
-            'олимпиакос': SOCCER_CDN + '435.png',
-            'панатинаикос': SOCCER_CDN + '436.png',
-            'аек': SOCCER_CDN + '887.png',
-            'паок': SOCCER_CDN + '616.png',
-            'арис': SOCCER_CDN + '2979.png',
-            'бенфика': SOCCER_CDN + '1929.png',
-            'порту': SOCCER_CDN + '437.png',
-            'спортинг': SOCCER_CDN + '2250.png',
-            'аякс': SOCCER_CDN + '139.png',
-            'псв': SOCCER_CDN + '148.png',
-            'фейеноорд': SOCCER_CDN + '142.png',
-            'галатасарай': SOCCER_CDN + '432.png',
-            'селтик': SOCCER_CDN + '256.png',
-            'рейнджерс': SOCCER_CDN + '257.png'
+            'олимпиакос': SOCCER_CDN + '435.png', 'панатинаикос': SOCCER_CDN + '436.png', 'аек': SOCCER_CDN + '887.png',
+            'паок': SOCCER_CDN + '616.png', 'арис': SOCCER_CDN + '2979.png', 'бенфика': SOCCER_CDN + '1929.png',
+            'порту': SOCCER_CDN + '437.png', 'спортинг': SOCCER_CDN + '2250.png', 'аякс': SOCCER_CDN + '139.png',
+            'псв': SOCCER_CDN + '148.png', 'фейеноорд': SOCCER_CDN + '142.png', 'галатасарай': SOCCER_CDN + '432.png',
+            'селтик': SOCCER_CDN + '256.png', 'рейнджерс': SOCCER_CDN + '257.png'
         };
 
-        // === КХЛ (Фирменные цветные щиты клубов) ===
         const KHL_BADGES = {
             'ска': { bg: '#0047AB', border: '#E31E24', text: 'СКА' },
             'ак барс': { bg: '#006A4E', border: '#D9232E', text: 'АБ' },
@@ -362,16 +350,12 @@
 
         function getTeamLogoHTML(teamName) {
             const clean = teamName.trim().toLowerCase();
-
-            // 1. Проверяем КХЛ-клубы
             for (const key of SORTED_KHL_KEYS) {
                 if (clean === key || clean.includes(key)) {
                     const b = KHL_BADGES[key];
                     return `<div class="w-5 h-5 rounded-full flex items-center justify-center text-[8px] font-black text-white shrink-0 shadow-sm" style="background:${b.bg}; border: 1.5px solid ${b.border};">${b.text}</div>`;
                 }
             }
-
-            // 2. Ищем логотип футбольного клуба
             let logoUrl = TEAM_LOGOS[clean];
             if (!logoUrl) {
                 for (const key of SORTED_LOGO_KEYS) {
@@ -381,10 +365,8 @@
                     }
                 }
             }
-
             const initials = teamName.trim().slice(0, 2).toUpperCase();
             const fallback = `<div class="w-5 h-5 rounded-full bg-slate-700 border border-slate-600 flex items-center justify-center text-[9px] font-bold text-emerald-300 shrink-0">${initials}</div>`;
-
             if (!logoUrl) return fallback;
             return `<img src="${logoUrl}" alt="" class="w-5 h-5 object-contain shrink-0" onerror="this.outerHTML='${fallback.replace(/"/g, '&quot;')}'">`;
         }
@@ -404,14 +386,14 @@
 
         // --- НАВИГАЦИЯ ---
         function switchTab(tab) {
-            document.querySelectorAll('#tabMatchCenter, #tabHistory, #tabStats').forEach(el => el.classList.add('hidden'));
-            document.querySelectorAll('#btnMatch, #btnHistory, #btnStats').forEach(el => el.classList.replace('text-emerald-400', 'text-slate-500'));
+            document.querySelectorAll('#tabPulse, #tabHistory, #tabStats').forEach(el => el.classList.add('hidden'));
+            document.querySelectorAll('#btnPulse, #btnHistory, #btnStats').forEach(el => el.classList.replace('text-emerald-400', 'text-slate-500'));
 
             const subtitle = document.getElementById('headerSubtitle');
-            if (tab === 'match') {
-                document.getElementById('tabMatchCenter').classList.remove('hidden');
-                document.getElementById('btnMatch').classList.replace('text-slate-500', 'text-emerald-400');
-                subtitle.innerText = 'Матч-центр';
+            if (tab === 'pulse') {
+                document.getElementById('tabPulse').classList.remove('hidden');
+                document.getElementById('btnPulse').classList.replace('text-slate-500', 'text-emerald-400');
+                subtitle.innerText = 'Пульс канала';
             } else if (tab === 'history') {
                 document.getElementById('tabHistory').classList.remove('hidden');
                 document.getElementById('btnHistory').classList.replace('text-slate-500', 'text-emerald-400');
@@ -429,7 +411,6 @@
             historySubTab = sub;
             const btnA = document.getElementById('subBtnActive');
             const btnC = document.getElementById('subBtnCompleted');
-
             if (sub === 'active') {
                 btnA.className = 'w-1/2 py-2 rounded-lg text-xs font-bold bg-emerald-500 text-slate-950 transition shadow';
                 btnC.className = 'w-1/2 py-2 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition';
@@ -440,7 +421,202 @@
             renderHistory();
         }
 
-        // --- ПАРСИНГ ДАТ И РАСЧЕТ СТАТИСТИКИ (С УЧЕТОМ АРХИВА) ---
+        // --- МОЙ МАСШТАБ (АВТО-ИНТЕРПОЛЯЦИЯ) ---
+        function getScaleMultiplier() {
+            return userScaleBase / CHANNEL_BASE_RETURN;
+        }
+
+        function getScaledStakeInfo(amountStr, oddsStr) {
+            const rawAmt = parseFloat(String(amountStr || '').replace(/[^\d.-]/g, ''));
+            const kf = parseFloat(String(oddsStr || '').replace(',', '.'));
+            if (isNaN(rawAmt) || rawAmt <= 0) return null;
+
+            const mult = getScaleMultiplier();
+            const userStake = Math.round(rawAmt * mult);
+            const userPayout = !isNaN(kf) && kf > 0 ? Math.round(userStake * kf) : null;
+            return { userStake, userPayout, isCustom: Math.abs(mult - 1) > 0.001 };
+        }
+
+        function updateScaleUI() {
+            const mult = getScaleMultiplier();
+            const multStr = Number.isInteger(mult) ? `×${mult}` : `×${mult.toFixed(2).replace(/\.?0+$/, '')}`;
+            document.getElementById('scaleMultiplierBadge').innerText = multStr;
+
+            const input = document.getElementById('customScaleInput');
+            if (document.activeElement !== input) {
+                input.value = Math.round(userScaleBase);
+            }
+
+            document.querySelectorAll('.scale-preset').forEach(btn => {
+                const val = parseFloat(btn.getAttribute('data-val'));
+                if (val === userScaleBase) {
+                    btn.className = 'scale-preset py-1.5 rounded-xl text-xs font-bold border bg-emerald-500 text-slate-950 border-emerald-400 transition';
+                } else {
+                    btn.className = 'scale-preset py-1.5 rounded-xl text-xs font-bold border bg-slate-900/70 text-slate-300 border-slate-700/70 hover:border-slate-500 transition';
+                }
+            });
+        }
+
+        function setScaleBase(val) {
+            if (!val || val < 100) return;
+            userScaleBase = val;
+            localStorage.setItem('smartMoneyScaleBase', String(val));
+            if (tg.HapticFeedback) tg.HapticFeedback.impactOccurred('light');
+            updateScaleUI();
+            renderPulse();
+            renderHistory();
+        }
+
+        function onCustomScaleInput(val) {
+            const num = parseFloat(val);
+            if (!isNaN(num) && num >= 100) {
+                userScaleBase = num;
+                localStorage.setItem('smartMoneyScaleBase', String(num));
+                updateScaleUI();
+                renderPulse();
+                renderHistory();
+            }
+        }
+
+        // --- ВКЛАДКА 1: ПУЛЬС + ЗАКРЕП + НОВОСТИ ---
+        function renderPulse() {
+            // 1. Текущая серия (идем от самых свежих рассчитанных ставок)
+            const settled = allHistory.filter(i => i.status === 'win' || i.status === 'loss');
+            const streakEl = document.getElementById('pulseStreak');
+
+            if (settled.length === 0) {
+                streakEl.className = 'text-base font-extrabold text-slate-300 mt-1';
+                streakEl.innerText = '⚖️ Ждем расчет';
+            } else {
+                const firstType = settled[0].status;
+                let count = 0;
+                for (const item of settled) {
+                    if (item.status === firstType) count++;
+                    else break;
+                }
+                if (firstType === 'win') {
+                    streakEl.className = 'text-base font-extrabold text-emerald-400 mt-1';
+                    streakEl.innerText = `🔥 ${count} ${count === 1 ? 'плюс' : (count < 5 ? 'плюса' : 'плюсов')} подряд`;
+                } else {
+                    streakEl.className = 'text-base font-extrabold text-rose-400 mt-1';
+                    streakEl.innerText = `❄️ ${count} ${count === 1 ? 'минус' : (count < 5 ? 'минуса' : 'минусов')} подряд`;
+                }
+            }
+
+            // 2. Проход за текущий месяц
+            const ms = computeMonthStats(now.getFullYear(), now.getMonth());
+            const decided = ms.wins + ms.losses;
+            const wr = decided > 0 ? Math.round((ms.wins / decided) * 100) : 0;
+            document.getElementById('pulseWinrate').innerText = decided > 0 ? `${wr}% (${ms.wins}/${decided})` : '—';
+
+            // 3. Закреп: Сейчас в игре
+            const activeItems = allHistory.filter(i => i.status === 'pending');
+            const wrap = document.getElementById('pulseActiveWrap');
+
+            if (activeItems.length === 0) {
+                wrap.innerHTML = `
+                    <div class="glass-card rounded-2xl p-4 border border-slate-800 flex items-center justify-between">
+                        <div>
+                            <div class="text-xs font-bold text-slate-300">🎯 Сейчас в игре</div>
+                            <p class="text-[11px] text-slate-500 mt-0.5">Активных сигналов нет — следим за линией</p>
+                        </div>
+                        <span class="text-xs px-2.5 py-1 rounded-full bg-slate-800 text-slate-400 font-semibold">Ожидание</span>
+                    </div>`;
+            } else {
+                const latest = activeItems[0];
+                const scaled = getScaledStakeInfo(latest.amount, latest.odds);
+                const titleHTML = latest.type === 'express'
+                    ? `<div class="font-bold text-sm text-purple-300">⚡ Экспресс (${(latest.events || []).length} соб.)</div>`
+                    : formatMatchTitle(latest.match);
+
+                const stakeBlock = scaled
+                    ? `<div class="mt-3 bg-emerald-950/50 border border-emerald-500/30 rounded-xl p-2.5 flex justify-between items-center">
+                            <div>
+                                <span class="text-[10px] uppercase text-emerald-300/80 block">${scaled.isCustom ? 'Твоя ставка' : 'Ставка'}</span>
+                                <span class="text-sm font-extrabold text-white">${scaled.userStake.toLocaleString('ru-RU')} ₽</span>
+                            </div>
+                            ${scaled.userPayout ? `
+                            <div class="text-right">
+                                <span class="text-[10px] uppercase text-emerald-300/80 block">На выходе</span>
+                                <span class="text-sm font-extrabold text-emerald-400">${scaled.userPayout.toLocaleString('ru-RU')} ₽</span>
+                            </div>` : ''}
+                       </div>`
+                    : '';
+
+                wrap.innerHTML = `
+                    <div onclick="switchTab('history')" class="glass-card rounded-2xl p-4 border border-emerald-500/50 shadow-[0_0_20px_rgba(16,185,129,0.15)] cursor-pointer active:scale-[0.99] transition">
+                        <div class="flex justify-between items-center mb-2">
+                            <span class="bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 px-2.5 py-0.5 rounded-full text-[10px] font-bold animate-pulse">🔴 LIVE · В ИГРЕ</span>
+                            <span class="text-[11px] text-slate-400">${activeItems.length > 1 ? `Всего активных: ${activeItems.length} ›` : 'Открыть ›'}</span>
+                        </div>
+                        ${titleHTML}
+                        <div class="flex justify-between items-center mt-1.5 text-xs">
+                            <span class="text-slate-300">Исход: <b class="text-white">${latest.bet}</b></span>
+                            <span class="text-emerald-400 font-extrabold">КФ ${latest.odds}</span>
+                        </div>
+                        ${stakeBlock}
+                    </div>`;
+            }
+        }
+
+        function setNewsCategory(cat) {
+            selectedNewsCategory = cat;
+            const map = {
+                'Все': document.getElementById('newsFilterAll'),
+                'Футбол': document.getElementById('newsFilterFootball'),
+                'КХЛ': document.getElementById('newsFilterKhl')
+            };
+            Object.keys(map).forEach(k => {
+                if (k === cat) {
+                    map[k].className = 'px-2.5 py-1 rounded-full text-[11px] font-bold border bg-emerald-500 text-slate-950 border-emerald-400 transition';
+                } else {
+                    map[k].className = 'px-2.5 py-1 rounded-full text-[11px] font-bold border glass-card text-slate-300 border-slate-700/70 transition';
+                }
+            });
+            renderNews();
+        }
+
+        function openNewsLink(url) {
+            if (!url) return;
+            if (tg && tg.openLink) {
+                tg.openLink(url);
+            } else {
+                window.open(url, '_blank');
+            }
+        }
+
+        function renderNews() {
+            const list = document.getElementById('newsList');
+            const filtered = selectedNewsCategory === 'Все'
+                ? sportsNews
+                : sportsNews.filter(n => n.category === selectedNewsCategory);
+
+            if (filtered.length === 0) {
+                list.innerHTML = `
+                    <div class="glass-card rounded-2xl p-6 text-center border border-slate-800">
+                        <div class="text-2xl mb-1">📡</div>
+                        <p class="text-xs text-slate-400">Загружаем свежие новости спорта...</p>
+                    </div>`;
+                return;
+            }
+
+            list.innerHTML = filtered.map(item => {
+                const badge = item.category === 'КХЛ'
+                    ? '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-sky-500/15 text-sky-300 border border-sky-500/30">🏒 КХЛ</span>'
+                    : '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">⚽ Футбол</span>';
+
+                return `
+                <div onclick="openNewsLink('${item.link.replace(/'/g, "\\'")}')" class="glass-card rounded-2xl p-3.5 border border-slate-700/60 hover:border-slate-500 active:scale-[0.99] transition cursor-pointer">
+                    <div class="flex justify-between items-center mb-1.5">
+                        ${badge}
+                        <span class="text-[11px] text-slate-500">${item.time || ''}</span>
+                    </div>
+                    <h3 class="text-xs font-semibold text-slate-100 leading-snug">${item.title}</h3>
+                </div>`;
+            }).join('');
+        }
+
+        // --- СТАТИСТИКА (С УЧЕТОМ АРХИВА МЕСЯЦЕВ) ---
         function getItemMonthYear(item) {
             const str = String(item.time || '');
             const matchFull = str.match(/(\d{1,2})\.(\d{1,2})\.(\d{4})/);
@@ -499,13 +675,8 @@
 
         function changeMonth(delta) {
             selectedMonth += delta;
-            if (selectedMonth < 0) {
-                selectedMonth = 11;
-                selectedYear--;
-            } else if (selectedMonth > 11) {
-                selectedMonth = 0;
-                selectedYear++;
-            }
+            if (selectedMonth < 0) { selectedMonth = 11; selectedYear--; }
+            else if (selectedMonth > 11) { selectedMonth = 0; selectedYear++; }
             renderStats();
         }
 
@@ -534,7 +705,6 @@
 
         function renderStats() {
             document.getElementById('currentMonthLabel').innerText = `${MONTH_NAMES[selectedMonth]} ${selectedYear}`;
-
             const st = computeMonthStats(selectedYear, selectedMonth);
 
             const valEl = document.getElementById('profitValue');
@@ -601,7 +771,7 @@
             tbody.innerHTML = rowsHtml;
         }
 
-        // --- ОТРИСОВКА ИСТОРИИ ---
+        // --- ИСТОРИЯ СИГНАЛОВ (С АВТО-МАСШТАБОМ) ---
         function getStatusBadge(status) {
             switch(status) {
                 case 'win': return '<span class="bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 px-2.5 py-0.5 rounded-full text-[11px] font-bold">✅ Выигрыш</span>';
@@ -667,6 +837,14 @@
                     `;
                 }
 
+                const scaled = getScaledStakeInfo(item.amount, item.odds);
+                const scaledBanner = scaled && scaled.isCustom
+                    ? `<div class="mt-2 bg-emerald-500/10 border border-emerald-500/30 rounded-xl px-3 py-2 flex justify-between items-center text-xs">
+                            <span class="text-emerald-300">Твоя ставка: <b class="text-white">${scaled.userStake.toLocaleString('ru-RU')} ₽</b></span>
+                            ${scaled.userPayout ? `<span class="text-slate-300">Выход: <b class="text-emerald-400">${scaled.userPayout.toLocaleString('ru-RU')} ₽</b></span>` : ''}
+                       </div>`
+                    : '';
+
                 return `
                 <div class="glass-card rounded-2xl p-4 border ${getBorderColor(item.status)} shadow-lg transition">
                     <div class="flex justify-between items-center mb-2">
@@ -676,7 +854,7 @@
                     ${matchContent}
                     <div class="bg-slate-950/60 rounded-xl p-3 mt-3 flex justify-between items-center border border-slate-800/80">
                         <div>
-                            <span class="text-[10px] text-slate-500 block uppercase">Ставка</span>
+                            <span class="text-[10px] text-slate-500 block uppercase">Ставка канала</span>
                             <span class="text-amber-300 font-bold text-sm">${item.amount}</span>
                         </div>
                         <div class="text-right bg-slate-900 px-3 py-1 rounded-lg border border-slate-700/70">
@@ -684,149 +862,43 @@
                             <span class="text-base font-extrabold text-emerald-400">${item.odds}</span>
                         </div>
                     </div>
+                    ${scaledBanner}
                 </div>`;
             }).join('');
         }
 
-        // --- МАТЧ-ЦЕНТР (РАДАР + ГОЛОСОВАНИЕ) ---
-        let radarMatches = [];
-        let selectedLeague = 'Все';
-        let userVotes = JSON.parse(localStorage.getItem('smartMoneyVotes') || '{}');
-
-        function getRadarStatusBadge(status) {
-            if (status === 'signal') {
-                return '<span class="bg-orange-500/15 text-orange-400 border border-orange-500/40 px-2.5 py-0.5 rounded-full text-[11px] font-bold">🔥 Возможен сигнал</span>';
-            }
-            if (status === 'lineups') {
-                return '<span class="bg-amber-500/15 text-amber-300 border border-amber-500/40 px-2.5 py-0.5 rounded-full text-[11px] font-bold">⚡ Ждем составы</span>';
-            }
-            return '<span class="bg-sky-500/15 text-sky-400 border border-sky-500/40 px-2.5 py-0.5 rounded-full text-[11px] font-bold">👀 На радаре</span>';
-        }
-
-        function setRadarLeague(league) {
-            selectedLeague = league;
-            renderRadar();
-        }
-
-        function voteRadar(id, choice) {
-            const prevChoice = userVotes[id] || null;
-            if (prevChoice === choice) return;
-
-            userVotes[id] = choice;
-            localStorage.setItem('smartMoneyVotes', JSON.stringify(userVotes));
-
-            if (tg.HapticFeedback) {
-                tg.HapticFeedback.impactOccurred('light');
-            }
-            socket.emit('vote_radar', { id, choice, prevChoice });
-        }
-
-        function pluralVotes(n) {
-            const mod10 = n % 10, mod100 = n % 100;
-            if (mod10 === 1 && mod100 !== 11) return `${n} голос`;
-            if (mod10 >= 2 && mod10 <= 4 && (mod100 < 10 || mod100 >= 20)) return `${n} голоса`;
-            return `${n} голосов`;
-        }
-
-        function renderRadar() {
-            const filtersEl = document.getElementById('radarFilters');
-            const listEl = document.getElementById('radarList');
-
-            const leagues = ['Все', ...new Set(radarMatches.map(m => m.league))];
-            if (!leagues.includes(selectedLeague)) selectedLeague = 'Все';
-
-            filtersEl.innerHTML = leagues.map(l => {
-                const active = l === selectedLeague;
-                const icon = l === 'Все' ? '' : (l === 'КХЛ' ? '🏒 ' : '⚽ ');
-                const cls = active
-                    ? 'bg-emerald-500 text-slate-950 border-emerald-400'
-                    : 'glass-card text-slate-300 border-slate-700/70';
-                return `<button onclick="setRadarLeague('${l}')" class="px-3.5 py-1.5 rounded-full text-xs font-bold border whitespace-nowrap transition ${cls}">${icon}${l}</button>`;
-            }).join('');
-
-            const filtered = selectedLeague === 'Все'
-                ? radarMatches
-                : radarMatches.filter(m => m.league === selectedLeague);
-
-            if (filtered.length === 0) {
-                listEl.innerHTML = `
-                    <div class="glass-card rounded-2xl p-8 text-center border border-slate-800">
-                        <div class="text-3xl mb-2">📡</div>
-                        <h3 class="text-sm font-bold text-white">Радар сканирует линию</h3>
-                        <p class="text-xs text-slate-400 mt-1">Скоро здесь появятся главные матчи дня для голосования.</p>
-                    </div>`;
-                return;
-            }
-
-            listEl.innerHTML = filtered.map(m => {
-                const totalVotes = (m.votes.p1 || 0) + (m.votes.x || 0) + (m.votes.p2 || 0);
-                const pct = (val) => totalVotes > 0 ? Math.round((val / totalVotes) * 100) : 0;
-                const myVote = userVotes[m.id];
-
-                const btnHTML = (key, label, odd) => {
-                    const isSelected = myVote === key;
-                    const p = pct(m.votes[key] || 0);
-                    const btnCls = isSelected
-                        ? 'bg-emerald-500/20 border-emerald-400 text-white shadow-[0_0_15px_rgba(16,185,129,0.25)]'
-                        : 'bg-slate-900/70 border-slate-700/70 text-slate-200 hover:border-slate-500';
-                    const subText = isSelected
-                        ? `<span class="text-emerald-400 font-bold">✓ ${p}%</span>`
-                        : `<span class="text-slate-400">${p}%</span>`;
-
-                    return `
-                        <button onclick="voteRadar(${m.id}, '${key}')" class="rounded-xl py-2 px-1 border transition flex flex-col items-center active:scale-95 ${btnCls}">
-                            <div class="text-xs font-bold">${label} <span class="text-slate-400 font-normal">·</span> <span class="${isSelected ? 'text-emerald-300' : 'text-white'}">${odd}</span></div>
-                            <div class="text-[11px] mt-0.5">${subText}</div>
-                        </button>`;
-                };
-
-                return `
-                <div class="glass-card rounded-2xl p-4 border border-slate-700/60 shadow-lg space-y-3">
-                    <div class="flex justify-between items-center">
-                        ${getRadarStatusBadge(m.status)}
-                        <span class="text-xs font-semibold text-slate-400">${m.time}</span>
-                    </div>
-
-                    <div>${formatMatchTitle(m.match)}</div>
-
-                    <div class="grid grid-cols-3 gap-2">
-                        ${btnHTML('p1', 'П1', m.odds.p1)}
-                        ${btnHTML('x', 'Х', m.odds.x)}
-                        ${btnHTML('p2', 'П2', m.odds.p2)}
-                    </div>
-
-                    <div class="flex justify-between items-center pt-1 border-t border-slate-800/80 text-[11px] text-slate-400">
-                        <span>👥 ${pluralVotes(totalVotes)}</span>
-                        <span>${m.sport} · ${m.league}</span>
-                    </div>
-                </div>`;
-            }).join('');
-        }
+        // Инициализация UI масштаба при старте
+        updateScaleUI();
 
         // --- SOCKET.IO ---
         socket.on('history_update', (history) => {
             allHistory = history || [];
+            renderPulse();
             renderHistory();
             renderStats();
         });
 
         socket.on('archive_update', (archive) => {
             monthlyArchive = archive || {};
+            renderPulse();
             renderStats();
         });
 
-        socket.on('radar_update', (matches) => {
-            radarMatches = matches || [];
-            renderRadar();
+        socket.on('news_update', (news) => {
+            sportsNews = news || [];
+            renderNews();
         });
 
         socket.on('new_signal', (data) => {
             if (tg.HapticFeedback) {
                 tg.HapticFeedback.notificationOccurred('success');
             }
+            const scaled = getScaledStakeInfo(data.amount, data.odds);
             document.getElementById('matchName').innerText = data.type === 'express' ? '⚡ ЭКСПРЕСС' : data.match;
             document.getElementById('betDetails').innerText = `Коэф: ${data.odds}`;
-            document.getElementById('betAmount').innerText = `💰 ${data.amount}`;
+            document.getElementById('betAmount').innerText = scaled && scaled.isCustom
+                ? `💰 ${scaled.userStake.toLocaleString('ru-RU')} ₽`
+                : `💰 ${data.amount}`;
 
             const banner = document.getElementById('notificationBanner');
             banner.classList.add('show');
